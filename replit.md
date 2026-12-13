@@ -108,6 +108,16 @@ public/                — assets estáticos (mic-worklet.js, etc.)
 | `EQSO_PASSWORD` | Contraseña para clientes TCP Windows |
 | `RELAY_TOKENS` | Tokens de autenticación para relay daemons (comma-separated) |
 | `EQSO_TCP_PORT` | Puerto TCP eQSO (default: 2171) |
+| `SMTP_HOST` | _(Opcional)_ Servidor SMTP para avisos al admin en nuevos registros (p. ej. `smtp.ionos.es`, `smtp.gmail.com`) |
+| `SMTP_PORT` | _(Opcional)_ Puerto SMTP (default: `587`; usar `465` para TLS implícito) |
+| `SMTP_SECURE` | _(Opcional)_ `true` o `false` (por defecto `true` si el puerto es `465`) |
+| `SMTP_USER` | _(Opcional)_ Usuario SMTP (obligatorio si el proveedor requiere autenticación) |
+| `SMTP_PASS` | _(Opcional / secreto)_ Contraseña o app password SMTP (en Replit usar Secrets; en la VM, `/etc/eqso-api/env` con `chmod 600`) |
+| `MAIL_FROM` | _(Opcional)_ Remitente de los correos (p. ej. `eqsoweb <notificaciones@eqsoweb.com>`; usa `SMTP_USER` si se omite) |
+| `ADMIN_NOTIFY_EMAIL` | _(Opcional)_ Email(s) del administrador que recibe avisos de nuevos registros (separados por coma si hay varios) |
+| `APP_PUBLIC_URL` | _(Opcional)_ URL pública de la app para el enlace directo del correo (default: `https://app.eqsoweb.com`) |
+
+> **Verificar notificaciones de correo:** en el panel de administración (**Usuarios → Avisos por email**) se muestra el estado de la configuración (qué variables faltan o qué servidor/destinatario está activo) y el botón **Probar envío** para enviar un correo de verificación sin necesidad de registrar un usuario ficticio. También puede probarse desde la VM con `POST /api/admin/email/test` usando un token de administrador.
 
 ---
 

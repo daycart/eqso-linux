@@ -4,6 +4,7 @@ import { db, usersTable, relayConnectionsTable } from "@workspace/db";
 import { eq, ne } from "drizzle-orm";
 import { requireAdmin } from "../lib/adminMiddleware";
 import { hashPassword } from "../lib/auth";
+import { getMailerConfigStatus, sendAdminTestEmail } from "../lib/mailer";
 import { roomManager } from "../eqso/room-manager";
 import { inactivityManager } from "../eqso/inactivity-manager";
 import { moderationManager } from "../eqso/moderation-manager";
@@ -535,5 +536,23 @@ router.post(
     }
   }
 );
+
+// ── Notificaciones por email al administrador ─────────────────────────────────
+
+// GET /api/admin/email/status — sanitized SMTP configuration status
+router.get("/email/status", (_req, res) => {
+  res.json(getMailerConfigStatus());
+});
+
+// POST /api/admin/email/test — send a test notification email to ADMIN_NOTIFY_EMAIL
+router.post("/email/test", async (_req, res) => {
+  const result = await sendAdminTestEmail();
+  if (!result.ok) {
+    const statusCode = result.missing && result.missing.length > 0 ? 400 : 502;
+    res.status(statusCode).json(result);
+    return;
+  }
+  res.json(result);
+});
 
 export default router;

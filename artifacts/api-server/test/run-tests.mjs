@@ -11,6 +11,7 @@ const tempDir = await mkdtemp(join(testDir, ".tmp-"));
 const outputFile = join(tempDir, "tcp-server-legacy-ptt.test.mjs");
 const schedulerOutputFile = join(tempDir, "bulletin-scheduler.test.mjs");
 const wsOutputFile = join(tempDir, "ws-ptt-guard.test.mjs");
+const authEmailOutputFile = join(tempDir, "auth-register-email.test.mjs");
 globalThis.require = createRequire(import.meta.url);
 
 try {
@@ -18,13 +19,14 @@ try {
     entryPoints: [
       new URL("./tcp-server-legacy-ptt.test.ts", import.meta.url).pathname,
       new URL("./bulletin-scheduler.test.ts", import.meta.url).pathname,
+      new URL("./auth-register-email.test.ts", import.meta.url).pathname,
     ],
     outdir: tempDir,
     outExtension: { ".js": ".mjs" },
     bundle: true,
     platform: "node",
     format: "esm",
-    external: ["ffmpeg-static", "*.node"],
+    external: ["ffmpeg-static", "nodemailer", "*.node"],
     plugins: [esbuildPluginPino({ transports: ["pino-pretty"] })],
     banner: {
       js: `import { createRequire as __createRequire } from "node:module";
@@ -59,7 +61,7 @@ globalThis.require = __createRequire(import.meta.url);`,
   const exitCode = await new Promise((resolve, reject) => {
     const child = spawn(
       process.execPath,
-      ["--enable-source-maps", "--test", ...process.argv.slice(2), outputFile, schedulerOutputFile, wsOutputFile],
+      ["--enable-source-maps", "--test", ...process.argv.slice(2), outputFile, schedulerOutputFile, wsOutputFile, authEmailOutputFile],
       { stdio: "inherit" },
     );
     child.once("error", reject);

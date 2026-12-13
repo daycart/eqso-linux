@@ -112,6 +112,17 @@ RELAY_TOKENS=token1-aqui,token2-aqui
 # Puerto del servidor eQSO de Windows en el host (para referencia, no usar aqui)
 # EQSO_WINDOWS_PORT=2171
 
+# Notificaciones por email al administrador tras nuevo registro pendiente (opcional)
+# Si falta alguna variable obligatoria, el registro sigue funcionando sin bloquearse.
+# SMTP_HOST=smtp.ionos.es
+# SMTP_PORT=587
+# SMTP_SECURE=false
+# SMTP_USER=notificaciones@eqsoweb.com
+# SMTP_PASS=pon-aqui-tu-password-o-app-password
+# MAIL_FROM="eqsoweb <notificaciones@eqsoweb.com>"
+# ADMIN_NOTIFY_EMAIL=admin@eqsoweb.com
+# APP_PUBLIC_URL=https://app.eqsoweb.com
+
 NODE_ENV=production
 EOF
   exit 0

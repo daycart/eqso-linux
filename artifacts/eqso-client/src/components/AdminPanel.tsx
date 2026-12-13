@@ -19,8 +19,21 @@ interface AdminUser {
   lastLogin: string | null;
 }
 
+interface EmailConfigStatus {
+  configured: boolean;
+  missing: string[];
+  host: string | null;
+  port: number;
+  secure: boolean;
+  hasAuth: boolean;
+  from: string | null;
+  adminEmail: string | null;
+  adminPanelUrl: string;
+}
+
 interface AdminPanelProps {
   token: string;
+  initialFilter?: "all" | "pending" | "active" | "inactive";
   onClose: () => void;
 }
 
@@ -48,7 +61,7 @@ function authHeaders(token: string) {
   return { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
 }
 
-export function AdminPanel({ token, onClose }: AdminPanelProps) {
+export function AdminPanel({ token, initialFilter = "all", onClose }: AdminPanelProps) {
   const [activeSection, setActiveSection] = useState<"usuarios" | "tokens" | "servidores" | "radioenlaces" | "monitor" | "inactividad" | "boletines">("usuarios");
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
@@ -60,7 +73,10 @@ export function AdminPanel({ token, onClose }: AdminPanelProps) {
   });
   const [createError, setCreateError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const [filter, setFilter] = useState<"all" | "pending" | "active" | "inactive">("all");
+  const [filter, setFilter] = useState<"all" | "pending" | "active" | "inactive">(initialFilter);
+  const [emailStatus, setEmailStatus] = useState<EmailConfigStatus | null>(null);
+  const [testingEmail, setTestingEmail] = useState(false);
+  const [emailFeedback, setEmailFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [resetId, setResetId] = useState<number | null>(null);
   const [resetPw, setResetPw] = useState("");
   const [resetError, setResetError] = useState<string | null>(null);
@@ -97,7 +113,46 @@ export function AdminPanel({ token, onClose }: AdminPanelProps) {
     }
   }, [token]);
 
-  useEffect(() => { load(); }, [load]);
+  const loadEmailStatus = useCallback(async () => {
+    try {
+      const res = await fetch(`${getApiBase()}/api/admin/email/status`, {
+        headers: authHeaders(token),
+      });
+      if (!res.ok) return;
+      setEmailStatus(await res.json());
+    } catch {
+      // Ignore transient status fetch failure
+    }
+  }, [token]);
+
+  async function handleTestEmail() {
+    setTestingEmail(true);
+    setEmailFeedback(null);
+    try {
+      const res = await fetch(`${getApiBase()}/api/admin/email/test`, {
+        method: "POST",
+        headers: authHeaders(token),
+      });
+      const data = (await res.json()) as { ok?: boolean; to?: string; error?: string };
+      if (!res.ok || !data.ok) {
+        setEmailFeedback({ ok: false, text: data.error ?? "No se pudo enviar el correo de prueba." });
+      } else {
+        setEmailFeedback({ ok: true, text: `Correo de prueba enviado a ${data.to}.` });
+      }
+    } catch (e: unknown) {
+      setEmailFeedback({
+        ok: false,
+        text: e instanceof Error ? e.message : "Error de red al probar el envío.",
+      });
+    } finally {
+      setTestingEmail(false);
+    }
+  }
+
+  useEffect(() => {
+    load();
+    loadEmailStatus();
+  }, [load, loadEmailStatus]);
 
   async function setStatus(id: number, status: string) {
     setActionId(id);
@@ -652,6 +707,49 @@ export function AdminPanel({ token, onClose }: AdminPanelProps) {
             {pendingCount} solicitud{pendingCount > 1 ? "es" : ""} pendiente{pendingCount > 1 ? "s" : ""} de aprobacion
           </p>
           <span className="ml-auto text-xs text-yellow-600 underline">Ver</span>
+        </div>
+      )}
+
+      {/* Email notification status & test */}
+      {emailStatus && (
+        <div className="mx-6 mt-3 rounded-lg bg-gray-900 border border-gray-800 px-4 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span
+              className={`w-2 h-2 rounded-full shrink-0 ${
+                emailStatus.configured ? "bg-green-500" : "bg-yellow-500"
+              }`}
+            />
+            <div className="text-xs text-gray-300 min-w-0">
+              <span className="font-medium text-gray-100">Avisos por email:</span>{" "}
+              {emailStatus.configured ? (
+                <span className="text-gray-400">
+                  activo para <span className="text-gray-200">{emailStatus.adminEmail}</span> ({emailStatus.host}:{emailStatus.port})
+                </span>
+              ) : (
+                <span className="text-yellow-300">
+                  sin configurar — faltan: {emailStatus.missing.join(", ")}
+                </span>
+              )}
+            </div>
+          </div>
+          <button
+            onClick={handleTestEmail}
+            disabled={!emailStatus.configured || testingEmail}
+            className="ml-auto text-xs font-medium px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed text-gray-200 border border-gray-700 transition-colors"
+          >
+            {testingEmail ? "Enviando prueba..." : "Probar envio"}
+          </button>
+          {emailFeedback && (
+            <p
+              className={`w-full text-xs px-3 py-1.5 rounded-md border ${
+                emailFeedback.ok
+                  ? "bg-green-950/60 border-green-800 text-green-300"
+                  : "bg-red-950/60 border-red-800 text-red-300"
+              }`}
+            >
+              {emailFeedback.text}
+            </p>
+          )}
         </div>
       )}
 

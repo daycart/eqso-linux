@@ -26,6 +26,7 @@ export default function HomePage() {
 
   const [auth, setAuth] = useState<AuthSession | null>(null);
   const [showAdmin, setShowAdmin] = useState(false);
+  const [adminInitialFilter, setAdminInitialFilter] = useState<"all" | "pending" | "active" | "inactive">("all");
   const [showRelayPanel, setShowRelayPanel] = useState(false);
   const [showPTTConfig, setShowPTTConfig] = useState(false);
   const [callsign, setCallsign] = useState("");
@@ -41,6 +42,20 @@ export default function HomePage() {
   const handleAuth = (session: AuthSession) => {
     setAuth(session);
     setCallsign(session.callsign);
+    const params = new URLSearchParams(window.location.search);
+    const adminParam = params.get("admin");
+    const canOpenAdmin = session.role === "admin" || !!session.isAdmin;
+    if (canOpenAdmin && adminParam) {
+      setAdminInitialFilter(adminParam === "pending" ? "pending" : "all");
+      setShowAdmin(true);
+      setShowRelayPanel(false);
+      params.delete("admin");
+      const nextSearch = params.toString();
+      const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
+      window.history.replaceState({}, "", nextUrl);
+      return;
+    }
+    setAdminInitialFilter("all");
     setShowAdmin(false);
     setShowRelayPanel((session.role === "relay_operator" || !!session.isRelay) && !session.isAdmin);
   };
@@ -177,7 +192,14 @@ export default function HomePage() {
     return (
       <div className="min-h-screen bg-gray-950 text-gray-100 flex flex-col">
         <AppHeader auth={auth} onLogout={handleLogout} onAdmin={() => setShowAdmin(true)} onRelayPanel={() => { setShowAdmin(false); setShowRelayPanel(true); }} onPTTConfig={() => setShowPTTConfig(true)} />
-        <AdminPanel token={auth.token} onClose={() => setShowAdmin(false)} />
+        <AdminPanel
+          token={auth.token}
+          initialFilter={adminInitialFilter}
+          onClose={() => {
+            setShowAdmin(false);
+            setAdminInitialFilter("all");
+          }}
+        />
         {showPTTConfig && <PTTConfigModal onClose={() => setShowPTTConfig(false)} />}
       </div>
     );

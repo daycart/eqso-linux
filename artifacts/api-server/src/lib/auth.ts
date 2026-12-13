@@ -67,4 +67,4 @@ setInterval(() => {
   for (const [token, s] of sessions) {
     if (now > s.expiresAt) sessions.delete(token);
   }
-}, 60 * 60 * 1000);
+}, 60 * 60 * 1000).unref();
