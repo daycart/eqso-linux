@@ -4,6 +4,61 @@ import { logger as defaultLogger } from "./logger";
 
 const DEFAULT_APP_PUBLIC_URL = "https://app.eqsoweb.com";
 const DEFAULT_SMTP_PORT = 587;
+const MAX_EMAIL_HISTORY = 50;
+
+export type EmailHistoryKind =
+  | "admin_new_registration"
+  | "admin_test"
+  | "user_approved"
+  | "user_rejected";
+
+export type EmailHistoryOutcome = "sent" | "failed" | "skipped";
+
+export interface EmailHistoryEntry {
+  id: number;
+  timestamp: string;
+  kind: EmailHistoryKind;
+  callsign: string | null;
+  to: string | null;
+  outcome: EmailHistoryOutcome;
+  messageId?: string;
+  error?: string;
+}
+
+let nextHistoryId = 1;
+const emailHistory: EmailHistoryEntry[] = [];
+
+function sanitizeErrorMessage(raw: string, secretPass?: string | null): string {
+  let clean = raw;
+  if (secretPass && secretPass.length > 0) {
+    clean = clean.split(secretPass).join("***");
+  }
+  clean = clean.replace(/\s+/g, " ").trim();
+  return clean.length > 240 ? `${clean.slice(0, 237)}...` : clean;
+}
+
+function appendEmailHistory(entry: Omit<EmailHistoryEntry, "id" | "timestamp">): EmailHistoryEntry {
+  const full: EmailHistoryEntry = {
+    id: nextHistoryId++,
+    timestamp: new Date().toISOString(),
+    ...entry,
+  };
+  emailHistory.unshift(full);
+  if (emailHistory.length > MAX_EMAIL_HISTORY) {
+    emailHistory.length = MAX_EMAIL_HISTORY;
+  }
+  return full;
+}
+
+export function getEmailHistory(limit = MAX_EMAIL_HISTORY): EmailHistoryEntry[] {
+  const clamped = Math.max(1, Math.min(MAX_EMAIL_HISTORY, Math.floor(limit) || MAX_EMAIL_HISTORY));
+  return emailHistory.slice(0, clamped).map((item) => ({ ...item }));
+}
+
+export function clearEmailHistory(): void {
+  emailHistory.length = 0;
+  nextHistoryId = 1;
+}
 
 export interface MailerLogger {
   info: (obj: Record<string, unknown>, msg: string) => void;
@@ -37,7 +92,25 @@ export interface MailerConfigStatus {
 export interface NewUserRegistrationEmailInput {
   callsign: string;
   isRelay: boolean;
+  email?: string | null;
   registeredAt?: Date;
+}
+
+export interface UserStatusEmailInput {
+  callsign: string;
+  email: string | null | undefined;
+  status: "active" | "inactive";
+}
+
+export function normalizeOptionalEmail(raw: unknown): { email: string | null; valid: boolean } {
+  if (raw === undefined || raw === null) return { email: null, valid: true };
+  if (typeof raw !== "string") return { email: null, valid: false };
+  const trimmed = raw.trim().toLowerCase();
+  if (!trimmed) return { email: null, valid: true };
+  if (trimmed.length > 255) return { email: null, valid: false };
+  const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRe.test(trimmed)) return { email: null, valid: false };
+  return { email: trimmed, valid: true };
 }
 
 export interface MailSendResult {
@@ -71,6 +144,7 @@ export interface MailerDependencies {
   env?: Record<string, string | undefined>;
   logger?: MailerLogger;
   createTransport?: (config: MailerConfig) => MailTransportLike;
+  recordHistory?: boolean;
 }
 
 function trimEnv(env: Record<string, string | undefined>, key: string): string {
@@ -92,10 +166,13 @@ function parseSecure(raw: string, port: number): boolean {
   return port === 465;
 }
 
-export function buildAdminPanelUrl(rawBaseUrl?: string): string {
+export function buildAppPublicUrl(rawBaseUrl?: string): string {
   const trimmed = (rawBaseUrl ?? "").trim();
-  const base = (trimmed || DEFAULT_APP_PUBLIC_URL).replace(/\/+$/, "");
-  return `${base}/?admin=pending`;
+  return (trimmed || DEFAULT_APP_PUBLIC_URL).replace(/\/+$/, "");
+}
+
+export function buildAdminPanelUrl(rawBaseUrl?: string): string {
+  return `${buildAppPublicUrl(rawBaseUrl)}/?admin=pending`;
 }
 
 export function getMailerConfigStatus(
@@ -221,12 +298,20 @@ export function buildNewUserEmailPayload(
     "",
     `Indicativo: ${input.callsign}`,
     `Tipo de cuenta: ${accountType}`,
+    ...(input.email ? [`Email del usuario: ${input.email}`] : []),
     `Fecha y hora: ${formattedDate}`,
     "Estado: Pendiente de aprobación",
     "",
     "Accede al panel de administración para aprobar o rechazar la solicitud:",
     adminPanelUrl,
   ].join("\n");
+
+  const emailRowHtml = input.email
+    ? `        <tr>
+          <td style="padding:10px 14px;font-size:13px;color:#94a3b8;border-bottom:1px solid #1e293b;">Email</td>
+          <td style="padding:10px 14px;font-size:14px;color:#f3efe6;border-bottom:1px solid #1e293b;">${escapeHtml(input.email)}</td>
+        </tr>\n`
+    : "";
 
   const html = `<!doctype html>
 <html lang="es">
@@ -250,7 +335,7 @@ export function buildNewUserEmailPayload(
           <td style="padding:10px 14px;font-size:13px;color:#94a3b8;border-bottom:1px solid #1e293b;">Tipo de cuenta</td>
           <td style="padding:10px 14px;font-size:14px;color:#f3efe6;border-bottom:1px solid #1e293b;">${safeAccountType}</td>
         </tr>
-        <tr>
+${emailRowHtml}        <tr>
           <td style="padding:10px 14px;font-size:13px;color:#94a3b8;">Fecha y hora</td>
           <td style="padding:10px 14px;font-size:14px;color:#f3efe6;">${safeDate}</td>
         </tr>
@@ -275,6 +360,7 @@ export async function notifyAdminNewRegistration(
   const env = deps.env ?? process.env;
   const log = deps.logger ?? defaultLogger;
   const makeTransport = deps.createTransport ?? createSmtpTransport;
+  const shouldRecord = deps.recordHistory !== false;
 
   const { config, status } = resolveMailerConfig(env);
   if (!config) {
@@ -282,16 +368,26 @@ export async function notifyAdminNewRegistration(
       { callsign: input.callsign, missing: status.missing },
       "Notificación por email omitida: configuración SMTP incompleta",
     );
+    if (shouldRecord) {
+      appendEmailHistory({
+        kind: "admin_new_registration",
+        callsign: input.callsign,
+        to: status.adminEmail,
+        outcome: "skipped",
+        error: `Configuración SMTP incompleta: ${status.missing.join(", ")}`,
+      });
+    }
     return { sent: false, skipped: true, missing: status.missing };
   }
 
+  const to = config.adminEmails.join(", ");
   let transport: MailTransportLike | null = null;
   try {
     transport = makeTransport(config);
     const payload = buildNewUserEmailPayload(input, config.adminPanelUrl);
     const info = await transport.sendMail({
       from: config.from,
-      to: config.adminEmails.join(", "),
+      to,
       subject: payload.subject,
       text: payload.text,
       html: payload.html,
@@ -299,14 +395,26 @@ export async function notifyAdminNewRegistration(
     log.info(
       {
         callsign: input.callsign,
-        to: config.adminEmails.join(", "),
+        to,
         messageId: info.messageId,
       },
       "Notificación de nuevo registro enviada al administrador",
     );
+    if (shouldRecord) {
+      appendEmailHistory({
+        kind: "admin_new_registration",
+        callsign: input.callsign,
+        to,
+        outcome: "sent",
+        messageId: info.messageId,
+      });
+    }
     return { sent: true, messageId: info.messageId };
   } catch (err) {
-    const errorMessage = err instanceof Error ? err.message : String(err);
+    const errorMessage = sanitizeErrorMessage(
+      err instanceof Error ? err.message : String(err),
+      config.pass,
+    );
     log.error(
       {
         err,
@@ -316,6 +424,15 @@ export async function notifyAdminNewRegistration(
       },
       "Error al enviar notificación de nuevo registro al administrador",
     );
+    if (shouldRecord) {
+      appendEmailHistory({
+        kind: "admin_new_registration",
+        callsign: input.callsign,
+        to,
+        outcome: "failed",
+        error: errorMessage,
+      });
+    }
     return { sent: false, error: errorMessage };
   } finally {
     transport?.close?.();
@@ -328,13 +445,24 @@ export async function sendAdminTestEmail(
   const env = deps.env ?? process.env;
   const log = deps.logger ?? defaultLogger;
   const makeTransport = deps.createTransport ?? createSmtpTransport;
+  const shouldRecord = deps.recordHistory !== false;
 
   const { config, status } = resolveMailerConfig(env);
   if (!config) {
+    const error = `Configuración SMTP incompleta. Faltan variables: ${status.missing.join(", ")}`;
+    if (shouldRecord) {
+      appendEmailHistory({
+        kind: "admin_test",
+        callsign: null,
+        to: status.adminEmail,
+        outcome: "skipped",
+        error,
+      });
+    }
     return {
       ok: false,
       missing: status.missing,
-      error: `Configuración SMTP incompleta. Faltan variables: ${status.missing.join(", ")}`,
+      error,
     };
   }
 
@@ -384,14 +512,222 @@ export async function sendAdminTestEmail(
       { to, messageId: info.messageId, host: config.host, port: config.port },
       "Correo de prueba enviado correctamente al administrador",
     );
+    if (shouldRecord) {
+      appendEmailHistory({
+        kind: "admin_test",
+        callsign: null,
+        to,
+        outcome: "sent",
+        messageId: info.messageId,
+      });
+    }
     return { ok: true, to, messageId: info.messageId };
   } catch (err) {
-    const errorMessage = err instanceof Error ? err.message : String(err);
+    const errorMessage = sanitizeErrorMessage(
+      err instanceof Error ? err.message : String(err),
+      config.pass,
+    );
     log.error(
       { err, host: config.host, port: config.port },
       "Error al enviar correo de prueba al administrador",
     );
+    if (shouldRecord) {
+      appendEmailHistory({
+        kind: "admin_test",
+        callsign: null,
+        to,
+        outcome: "failed",
+        error: errorMessage,
+      });
+    }
     return { ok: false, error: errorMessage };
+  } finally {
+    transport?.close?.();
+  }
+}
+
+export function buildUserStatusEmailPayload(
+  input: { callsign: string; status: "active" | "inactive" },
+  appUrl: string,
+): { subject: string; text: string; html: string } {
+  const safeCallsign = escapeHtml(input.callsign);
+  const safeUrl = escapeHtml(appUrl);
+  const isApproved = input.status === "active";
+
+  if (isApproved) {
+    const subject = `[eqsoweb] Tu cuenta ${input.callsign} ha sido aprobada`;
+    const text = [
+      `Hola ${input.callsign},`,
+      "",
+      "Tu solicitud de registro en eqsoweb ha sido aprobada por el administrador.",
+      "Ya puedes iniciar sesión con tu indicativo y contraseña en:",
+      appUrl,
+    ].join("\n");
+
+    const html = `<!doctype html>
+<html lang="es">
+  <body style="margin:0;padding:24px;background-color:#0b1120;color:#f3efe6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+    <div style="max-width:520px;margin:0 auto;background-color:#111a2e;border:1px solid #24324d;border-radius:12px;padding:24px;">
+      <p style="margin:0 0 8px;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#22c55e;font-weight:700;">
+        eqsoweb · Cuenta aprobada
+      </p>
+      <h1 style="margin:0 0 16px;font-size:20px;line-height:1.3;color:#f3efe6;">
+        Tu indicativo ${safeCallsign} ya está activo
+      </h1>
+      <p style="margin:0 0 20px;font-size:14px;line-height:1.5;color:#cbd5e1;">
+        El administrador ha aprobado tu registro en eqsoweb. Ya puedes iniciar sesión con tu indicativo y contraseña para acceder a las salas CB27.
+      </p>
+      <a href="${safeUrl}" style="display:inline-block;background-color:#f58216;color:#0b1120;text-decoration:none;font-weight:700;font-size:14px;padding:11px 18px;border-radius:8px;">
+        Entrar en eqsoweb
+      </a>
+      <p style="margin:18px 0 0;font-size:12px;line-height:1.5;color:#94a3b8;word-break:break-all;">
+        Enlace directo: <a href="${safeUrl}" style="color:#fb923c;">${safeUrl}</a>
+      </p>
+    </div>
+  </body>
+</html>`;
+
+    return { subject, text, html };
+  }
+
+  const subject = `[eqsoweb] Solicitud de registro rechazada (${input.callsign})`;
+  const text = [
+    `Hola ${input.callsign},`,
+    "",
+    "Tu solicitud de registro en eqsoweb no ha sido aprobada por el administrador.",
+    "Si crees que se trata de un error, ponte en contacto con el administrador del servidor.",
+  ].join("\n");
+
+  const html = `<!doctype html>
+<html lang="es">
+  <body style="margin:0;padding:24px;background-color:#0b1120;color:#f3efe6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+    <div style="max-width:520px;margin:0 auto;background-color:#111a2e;border:1px solid #24324d;border-radius:12px;padding:24px;">
+      <p style="margin:0 0 8px;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#f87171;font-weight:700;">
+        eqsoweb · Solicitud rechazada
+      </p>
+      <h1 style="margin:0 0 16px;font-size:20px;line-height:1.3;color:#f3efe6;">
+        Solicitud no aprobada para ${safeCallsign}
+      </h1>
+      <p style="margin:0 0 16px;font-size:14px;line-height:1.5;color:#cbd5e1;">
+        El administrador no ha aprobado tu solicitud de acceso a eqsoweb en este momento.
+      </p>
+      <p style="margin:0;font-size:13px;line-height:1.5;color:#94a3b8;">
+        Si crees que se trata de un error, ponte en contacto con el administrador del servidor.
+      </p>
+    </div>
+  </body>
+</html>`;
+
+  return { subject, text, html };
+}
+
+export async function notifyUserStatusChange(
+  input: UserStatusEmailInput,
+  deps: MailerDependencies = {},
+): Promise<MailSendResult> {
+  const env = deps.env ?? process.env;
+  const log = deps.logger ?? defaultLogger;
+  const makeTransport = deps.createTransport ?? createSmtpTransport;
+  const shouldRecord = deps.recordHistory !== false;
+  const kind: EmailHistoryKind =
+    input.status === "active" ? "user_approved" : "user_rejected";
+
+  const { email, valid } = normalizeOptionalEmail(input.email);
+  if (!email || !valid) {
+    return { sent: false, skipped: true };
+  }
+
+  const status = getMailerConfigStatus(env);
+  const smtpMissing = status.missing.filter((key) => key !== "ADMIN_NOTIFY_EMAIL");
+  if (smtpMissing.length > 0 || !status.host || !status.from) {
+    log.warn(
+      { callsign: input.callsign, missing: smtpMissing },
+      "Notificación de estado al usuario omitida: configuración SMTP incompleta",
+    );
+    if (shouldRecord) {
+      appendEmailHistory({
+        kind,
+        callsign: input.callsign,
+        to: email,
+        outcome: "skipped",
+        error: `Configuración SMTP incompleta: ${smtpMissing.join(", ")}`,
+      });
+    }
+    return { sent: false, skipped: true, missing: smtpMissing };
+  }
+
+  const user = trimEnv(env, "SMTP_USER") || null;
+  const pass = trimEnv(env, "SMTP_PASS") || null;
+  const config: MailerConfig = {
+    host: status.host,
+    port: status.port,
+    secure: status.secure,
+    user,
+    pass,
+    from: status.from,
+    adminEmails: [],
+    adminPanelUrl: status.adminPanelUrl,
+  };
+  const appUrl = buildAppPublicUrl(trimEnv(env, "APP_PUBLIC_URL"));
+
+  let transport: MailTransportLike | null = null;
+  try {
+    transport = makeTransport(config);
+    const payload = buildUserStatusEmailPayload(
+      { callsign: input.callsign, status: input.status },
+      appUrl,
+    );
+    const info = await transport.sendMail({
+      from: config.from,
+      to: email,
+      subject: payload.subject,
+      text: payload.text,
+      html: payload.html,
+    });
+    log.info(
+      {
+        callsign: input.callsign,
+        to: email,
+        status: input.status,
+        messageId: info.messageId,
+      },
+      "Notificación de cambio de estado enviada al usuario",
+    );
+    if (shouldRecord) {
+      appendEmailHistory({
+        kind,
+        callsign: input.callsign,
+        to: email,
+        outcome: "sent",
+        messageId: info.messageId,
+      });
+    }
+    return { sent: true, messageId: info.messageId };
+  } catch (err) {
+    const errorMessage = sanitizeErrorMessage(
+      err instanceof Error ? err.message : String(err),
+      config.pass,
+    );
+    log.error(
+      {
+        err,
+        callsign: input.callsign,
+        status: input.status,
+        host: config.host,
+        port: config.port,
+      },
+      "Error al enviar notificación de estado al usuario",
+    );
+    if (shouldRecord) {
+      appendEmailHistory({
+        kind,
+        callsign: input.callsign,
+        to: email,
+        outcome: "failed",
+        error: errorMessage,
+      });
+    }
+    return { sent: false, error: errorMessage };
   } finally {
     transport?.close?.();
   }

@@ -8,6 +8,7 @@ export type UserRole = "admin" | "user" | "relay_operator";
 export const usersTable = pgTable("users", {
   id:             serial("id").primaryKey(),
   callsign:       varchar("callsign", { length: 20 }).notNull().unique(),
+  email:          varchar("email", { length: 255 }),
   passwordHash:   varchar("password_hash", { length: 255 }).notNull(),
   isRelay:        boolean("is_relay").notNull().default(false),
   active:         boolean("active").notNull().default(true),

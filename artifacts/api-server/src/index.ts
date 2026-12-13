@@ -1,4 +1,6 @@
 import http from "http";
+import { sql } from "drizzle-orm";
+import { db } from "@workspace/db";
 import app from "./app";
 import { logger } from "./lib/logger";
 import { startTcpServer } from "./eqso/tcp-server";
@@ -45,6 +47,8 @@ httpServer.on("upgrade", (req, socket, head) => {
   }
 });
 
+db.execute(sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR(255)`)
+  .catch((err) => logger.warn({ err }, "ensure users.email column failed (non-fatal)"));
 seedServers().catch((err) => logger.warn({ err }, "seedServers failed (non-fatal)"));
 moderationManager.loadBans().catch((err) => logger.warn({ err }, "moderationManager.loadBans failed (non-fatal)"));
 relayManager.init().catch((err) => logger.warn({ err }, "relayManager.init failed (non-fatal)"));

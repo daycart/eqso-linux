@@ -21,6 +21,7 @@ type Mode = "login" | "register";
 export function LoginPanel({ onAuth }: LoginPanelProps) {
   const [mode, setMode] = useState<Mode>("login");
   const [callsign, setCallsign] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isRelay, setIsRelay] = useState(false);
@@ -46,7 +47,10 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
     try {
       const endpoint = mode === "login" ? "/api/auth/login" : "/api/auth/register";
       const body: Record<string, unknown> = { callsign: callsign.trim(), password };
-      if (mode === "register") body.isRelay = isRelay;
+      if (mode === "register") {
+        body.isRelay = isRelay;
+        if (email.trim()) body.email = email.trim();
+      }
 
       const res = await fetch(`${getApiBase()}${endpoint}`, {
         method: "POST",
@@ -197,6 +201,25 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
                       className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100
                                  placeholder:text-gray-500 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                     />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-gray-400 mb-1.5">
+                      Correo electronico <span className="text-gray-500 font-normal">(opcional)</span>
+                    </label>
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="tu@correo.com"
+                      maxLength={255}
+                      autoComplete="email"
+                      className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100
+                                 placeholder:text-gray-500 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                    />
+                    <p className="text-[11px] text-gray-500 mt-1">
+                      Si lo indicas, te avisaremos por correo cuando el administrador apruebe o rechace tu cuenta.
+                    </p>
                   </div>
 
                   <div className="rounded-lg border border-gray-700 p-3 space-y-2">

@@ -4,14 +4,26 @@ import { eq, count } from "drizzle-orm";
 import { hashPassword, verifyPassword, createSession } from "../lib/auth";
 import { logger } from "../lib/logger";
 import {
+  normalizeOptionalEmail,
   notifyAdminNewRegistration,
   type MailSendResult,
   type NewUserRegistrationEmailInput,
 } from "../lib/mailer";
+import { createIpRateLimiter, type IpRateLimiter } from "../lib/rate-limit";
+
+const DEFAULT_REGISTER_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+const DEFAULT_REGISTER_MAX_REQUESTS = 5;
+
+function parsePositiveInt(raw: string | undefined, fallback: number): number {
+  if (!raw) return fallback;
+  const parsed = Number.parseInt(raw.trim(), 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
 
 export interface AuthUserRecord {
   id: number;
   callsign: string;
+  email?: string | null;
   passwordHash: string;
   isRelay: boolean;
   active: boolean;
@@ -26,6 +38,7 @@ export interface AuthUserRepo {
   countAdmins: () => Promise<number>;
   createUser: (data: {
     callsign: string;
+    email: string | null;
     passwordHash: string;
     isRelay: boolean;
     active: boolean;
@@ -63,20 +76,34 @@ export interface AuthRouterDeps {
   repo?: AuthUserRepo;
   notifyAdmin?: (input: NewUserRegistrationEmailInput) => Promise<MailSendResult>;
   logger?: { error: (obj: Record<string, unknown>, msg: string) => void };
+  registerRateLimiter?: IpRateLimiter;
 }
 
 export function createAuthRouter(deps: AuthRouterDeps = {}): Router {
   const repo = deps.repo ?? defaultUserRepo;
   const notifyAdmin = deps.notifyAdmin ?? ((input) => notifyAdminNewRegistration(input));
   const log = deps.logger ?? logger;
+  const registerRateLimiter =
+    deps.registerRateLimiter ??
+    createIpRateLimiter({
+      windowMs: parsePositiveInt(
+        process.env.REGISTER_RATE_LIMIT_WINDOW_MS,
+        DEFAULT_REGISTER_WINDOW_MS,
+      ),
+      maxRequests: parsePositiveInt(
+        process.env.REGISTER_RATE_LIMIT_MAX,
+        DEFAULT_REGISTER_MAX_REQUESTS,
+      ),
+    });
   const router = Router();
 
   // POST /api/auth/register
-  router.post("/register", async (req, res) => {
+  router.post("/register", registerRateLimiter.middleware, async (req, res) => {
     try {
-      const { callsign, password, isRelay = false } = req.body as {
+      const { callsign, password, email, isRelay = false } = req.body as {
         callsign: string;
         password: string;
+        email?: string;
         isRelay?: boolean;
       };
 
@@ -91,6 +118,11 @@ export function createAuthRouter(deps: AuthRouterDeps = {}): Router {
       }
       if (password.length < 4) {
         res.status(400).json({ error: "Contraseña demasiado corta (mín 4 caracteres)" });
+        return;
+      }
+      const normalizedEmail = normalizeOptionalEmail(email);
+      if (!normalizedEmail.valid) {
+        res.status(400).json({ error: "El correo electrónico no tiene un formato válido" });
         return;
       }
 
@@ -112,6 +144,7 @@ export function createAuthRouter(deps: AuthRouterDeps = {}): Router {
       const passwordHash = await hashPassword(password);
       await repo.createUser({
         callsign: upper,
+        email: normalizedEmail.email,
         passwordHash,
         isRelay: relayFlag,
         active: isFirstAdmin,
@@ -129,6 +162,7 @@ export function createAuthRouter(deps: AuthRouterDeps = {}): Router {
             notifyAdmin({
               callsign: upper,
               isRelay: relayFlag,
+              email: normalizedEmail.email,
               registeredAt,
             }),
           )

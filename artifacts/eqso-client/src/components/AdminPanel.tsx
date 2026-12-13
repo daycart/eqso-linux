@@ -10,6 +10,7 @@ import { BulletinPanel } from "./BulletinPanel";
 interface AdminUser {
   id: number;
   callsign: string;
+  email: string | null;
   isRelay: boolean;
   status: string;
   role: string;
@@ -30,6 +31,30 @@ interface EmailConfigStatus {
   adminEmail: string | null;
   adminPanelUrl: string;
 }
+
+interface EmailHistoryEntry {
+  id: number;
+  timestamp: string;
+  kind: "admin_new_registration" | "admin_test" | "user_approved" | "user_rejected";
+  callsign: string | null;
+  to: string | null;
+  outcome: "sent" | "failed" | "skipped";
+  messageId?: string;
+  error?: string;
+}
+
+const EMAIL_KIND_LABEL: Record<EmailHistoryEntry["kind"], string> = {
+  admin_new_registration: "Registro pendiente",
+  admin_test: "Prueba SMTP",
+  user_approved: "Cuenta aprobada",
+  user_rejected: "Cuenta rechazada",
+};
+
+const EMAIL_OUTCOME_STYLE: Record<EmailHistoryEntry["outcome"], { label: string; cls: string }> = {
+  sent: { label: "Enviado", cls: "bg-green-950 text-green-300 border-green-800" },
+  failed: { label: "Error", cls: "bg-red-950 text-red-300 border-red-800" },
+  skipped: { label: "Omitido", cls: "bg-yellow-950 text-yellow-300 border-yellow-800" },
+};
 
 interface AdminPanelProps {
   token: string;
@@ -75,6 +100,8 @@ export function AdminPanel({ token, initialFilter = "all", onClose }: AdminPanel
   const [creating, setCreating] = useState(false);
   const [filter, setFilter] = useState<"all" | "pending" | "active" | "inactive">(initialFilter);
   const [emailStatus, setEmailStatus] = useState<EmailConfigStatus | null>(null);
+  const [emailHistory, setEmailHistory] = useState<EmailHistoryEntry[]>([]);
+  const [showEmailHistory, setShowEmailHistory] = useState(false);
   const [testingEmail, setTestingEmail] = useState(false);
   const [emailFeedback, setEmailFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [resetId, setResetId] = useState<number | null>(null);
@@ -125,6 +152,19 @@ export function AdminPanel({ token, initialFilter = "all", onClose }: AdminPanel
     }
   }, [token]);
 
+  const loadEmailHistory = useCallback(async () => {
+    try {
+      const res = await fetch(`${getApiBase()}/api/admin/email/history?limit=25`, {
+        headers: authHeaders(token),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as { entries?: EmailHistoryEntry[] };
+      setEmailHistory(Array.isArray(data.entries) ? data.entries : []);
+    } catch {
+      // Ignore transient history fetch failure
+    }
+  }, [token]);
+
   async function handleTestEmail() {
     setTestingEmail(true);
     setEmailFeedback(null);
@@ -139,6 +179,7 @@ export function AdminPanel({ token, initialFilter = "all", onClose }: AdminPanel
       } else {
         setEmailFeedback({ ok: true, text: `Correo de prueba enviado a ${data.to}.` });
       }
+      await loadEmailHistory();
     } catch (e: unknown) {
       setEmailFeedback({
         ok: false,
@@ -152,7 +193,8 @@ export function AdminPanel({ token, initialFilter = "all", onClose }: AdminPanel
   useEffect(() => {
     load();
     loadEmailStatus();
-  }, [load, loadEmailStatus]);
+    loadEmailHistory();
+  }, [load, loadEmailStatus, loadEmailHistory]);
 
   async function setStatus(id: number, status: string) {
     setActionId(id);
@@ -732,13 +774,29 @@ export function AdminPanel({ token, initialFilter = "all", onClose }: AdminPanel
               )}
             </div>
           </div>
-          <button
-            onClick={handleTestEmail}
-            disabled={!emailStatus.configured || testingEmail}
-            className="ml-auto text-xs font-medium px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed text-gray-200 border border-gray-700 transition-colors"
-          >
-            {testingEmail ? "Enviando prueba..." : "Probar envio"}
-          </button>
+          <div className="ml-auto flex items-center gap-2">
+            <button
+              onClick={() => {
+                const next = !showEmailHistory;
+                setShowEmailHistory(next);
+                if (next) loadEmailHistory();
+              }}
+              className="text-xs font-medium px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 transition-colors flex items-center gap-1.5"
+            >
+              <span>Historial ({emailHistory.length})</span>
+              {emailHistory.some((e) => e.outcome === "failed") && (
+                <span className="w-1.5 h-1.5 rounded-full bg-red-500" title="Hay errores recientes de envío" />
+              )}
+              <span className="text-[10px] text-gray-500">{showEmailHistory ? "▲" : "▼"}</span>
+            </button>
+            <button
+              onClick={handleTestEmail}
+              disabled={!emailStatus.configured || testingEmail}
+              className="text-xs font-medium px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed text-gray-200 border border-gray-700 transition-colors"
+            >
+              {testingEmail ? "Enviando prueba..." : "Probar envio"}
+            </button>
+          </div>
           {emailFeedback && (
             <p
               className={`w-full text-xs px-3 py-1.5 rounded-md border ${
@@ -749,6 +807,49 @@ export function AdminPanel({ token, initialFilter = "all", onClose }: AdminPanel
             >
               {emailFeedback.text}
             </p>
+          )}
+          {showEmailHistory && (
+            <div className="w-full mt-1 pt-2.5 border-t border-gray-800">
+              {emailHistory.length === 0 ? (
+                <p className="text-xs text-gray-500">
+                  Sin envíos registrados desde el último arranque del servidor.
+                </p>
+              ) : (
+                <div className="max-h-56 overflow-y-auto divide-y divide-gray-800/80">
+                  {emailHistory.map((entry) => {
+                    const badge = EMAIL_OUTCOME_STYLE[entry.outcome];
+                    return (
+                      <div key={entry.id} className="py-1.5 text-xs flex flex-col gap-0.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className={`text-[10px] border rounded px-1.5 py-0.5 ${badge.cls}`}>
+                            {badge.label}
+                          </span>
+                          <span className="font-medium text-gray-200">
+                            {EMAIL_KIND_LABEL[entry.kind]}
+                          </span>
+                          {entry.callsign && (
+                            <span className="font-mono text-gray-300">{entry.callsign}</span>
+                          )}
+                          {entry.to && (
+                            <span className="text-gray-500 truncate max-w-[220px]" title={entry.to}>
+                              → {entry.to}
+                            </span>
+                          )}
+                          <span className="ml-auto text-[11px] text-gray-500">
+                            {fmtDate(entry.timestamp)}
+                          </span>
+                        </div>
+                        {entry.error && (
+                          <p className="text-[11px] text-red-300/90 pl-1 break-words">
+                            {entry.error}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           )}
         </div>
       )}
@@ -809,9 +910,12 @@ export function AdminPanel({ token, initialFilter = "all", onClose }: AdminPanel
                         </span>
                       )}
                     </div>
-                    <div className="flex gap-4 mt-1.5 text-[11px] text-gray-600">
+                    <div className="flex gap-4 mt-1.5 text-[11px] text-gray-600 flex-wrap">
                       <span>Alta: {fmtDate(u.createdAt)}</span>
                       <span>Ultimo acceso: {fmtDate(u.lastLogin)}</span>
+                      {u.email && (
+                        <span className="text-gray-400">Email: <span className="text-gray-300">{u.email}</span></span>
+                      )}
                       {u.role === "relay_operator" && u.relayCallsign && (
                         <span className="text-orange-700">Relay: <span className="font-mono text-orange-600">{u.relayCallsign}</span></span>
                       )}
@@ -824,13 +928,26 @@ export function AdminPanel({ token, initialFilter = "all", onClose }: AdminPanel
                   {/* Actions */}
                   <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
                     {u.status === "pending" && (
-                      <button
-                        onClick={() => setStatus(u.id, "active")}
-                        disabled={actionId === u.id}
-                        className="bg-green-700 hover:bg-green-600 text-white text-xs px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
-                      >
-                        Aprobar
-                      </button>
+                      <>
+                        <button
+                          onClick={() => setStatus(u.id, "active")}
+                          disabled={actionId === u.id}
+                          className="bg-green-700 hover:bg-green-600 text-white text-xs px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+                        >
+                          Aprobar
+                        </button>
+                        <button
+                          onClick={() => {
+                            if (confirm(`Rechazar la solicitud de "${u.callsign}"?`)) {
+                              setStatus(u.id, "inactive");
+                            }
+                          }}
+                          disabled={actionId === u.id}
+                          className="bg-red-900 hover:bg-red-800 text-red-200 text-xs px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+                        >
+                          Rechazar
+                        </button>
+                      </>
                     )}
                     {u.status === "active" && (
                       <button

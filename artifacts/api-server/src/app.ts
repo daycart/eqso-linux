@@ -8,6 +8,10 @@ import { logger } from "./lib/logger";
 
 const app: Express = express();
 
+// Trust the single local reverse proxy hop (nginx on the VM / Replit proxy)
+// so req.ip reflects the real client IP for rate limiting without honoring spoofed chains.
+app.set("trust proxy", 1);
+
 app.use(
   pinoHttp({
     logger,

@@ -4,8 +4,139 @@ import { db, usersTable, relayConnectionsTable } from "@workspace/db";
 import { eq, ne } from "drizzle-orm";
 import { requireAdmin } from "../lib/adminMiddleware";
 import { hashPassword } from "../lib/auth";
-import { getMailerConfigStatus, sendAdminTestEmail } from "../lib/mailer";
+import { logger } from "../lib/logger";
+import {
+  getEmailHistory,
+  getMailerConfigStatus,
+  notifyUserStatusChange,
+  sendAdminTestEmail,
+  type MailSendResult,
+  type UserStatusEmailInput,
+} from "../lib/mailer";
 import { roomManager } from "../eqso/room-manager";
+
+export interface AdminLifecycleUser {
+  id: number;
+  callsign: string;
+  email: string | null;
+  status: string;
+}
+
+export interface AdminUserLifecycleRepo {
+  findById: (id: number) => Promise<AdminLifecycleUser | null>;
+  updateStatus: (id: number, status: "active" | "inactive" | "pending") => Promise<void>;
+  deleteById: (id: number) => Promise<void>;
+}
+
+const defaultAdminUserLifecycleRepo: AdminUserLifecycleRepo = {
+  async findById(id: number) {
+    const [user] = await db
+      .select({
+        id: usersTable.id,
+        callsign: usersTable.callsign,
+        email: usersTable.email,
+        status: usersTable.status,
+      })
+      .from(usersTable)
+      .where(eq(usersTable.id, id))
+      .limit(1);
+    return user ?? null;
+  },
+  async updateStatus(id: number, status: "active" | "inactive" | "pending") {
+    await db
+      .update(usersTable)
+      .set({ status, active: status === "active" })
+      .where(eq(usersTable.id, id));
+  },
+  async deleteById(id: number) {
+    await db.delete(usersTable).where(eq(usersTable.id, id));
+  },
+};
+
+export interface AdminUserLifecycleDeps {
+  repo?: AdminUserLifecycleRepo;
+  notifyUser?: (input: UserStatusEmailInput) => Promise<MailSendResult>;
+  logger?: { error: (obj: Record<string, unknown>, msg: string) => void };
+}
+
+export function createAdminUserLifecycleRouter(deps: AdminUserLifecycleDeps = {}): Router {
+  const repo = deps.repo ?? defaultAdminUserLifecycleRepo;
+  const notifyUser = deps.notifyUser ?? ((input) => notifyUserStatusChange(input));
+  const log = deps.logger ?? logger;
+  const subRouter = Router();
+
+  function triggerPendingDecisionEmail(
+    user: AdminLifecycleUser,
+    nextStatus: "active" | "inactive",
+  ) {
+    if (user.status !== "pending" || !user.email) return;
+    void Promise.resolve()
+      .then(() =>
+        notifyUser({
+          callsign: user.callsign,
+          email: user.email,
+          status: nextStatus,
+        }),
+      )
+      .catch((err) => {
+        log.error(
+          { err, callsign: user.callsign, status: nextStatus },
+          "Error inesperado al disparar notificación de estado al usuario",
+        );
+      });
+  }
+
+  // PATCH /api/admin/users/:id/status — approve / reject / activate / deactivate
+  subRouter.patch("/users/:id/status", async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const { status } = req.body as { status: string };
+
+      if (!["active", "inactive", "pending"].includes(status)) {
+        res.status(400).json({ error: "Estado inválido (active | inactive | pending)" });
+        return;
+      }
+
+      const user = await repo.findById(id);
+      if (!user) {
+        res.status(404).json({ error: "Usuario no encontrado" });
+        return;
+      }
+      const userBeforeUpdate: AdminLifecycleUser = { ...user };
+
+      await repo.updateStatus(id, status as "active" | "inactive" | "pending");
+
+      if (status === "active" || status === "inactive") {
+        triggerPendingDecisionEmail(userBeforeUpdate, status);
+      }
+
+      res.json({ id, status });
+    } catch {
+      res.status(500).json({ error: "Error interno del servidor" });
+    }
+  });
+
+  // DELETE /api/admin/users/:id — delete user (also notifies pending users of rejection)
+  subRouter.delete("/users/:id", async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+
+      const user = await repo.findById(id);
+      if (!user) {
+        res.status(404).json({ error: "Usuario no encontrado" });
+        return;
+      }
+
+      await repo.deleteById(id);
+      triggerPendingDecisionEmail(user, "inactive");
+      res.json({ deleted: true, callsign: user.callsign });
+    } catch {
+      res.status(500).json({ error: "Error interno del servidor" });
+    }
+  });
+
+  return subRouter;
+}
 import { inactivityManager } from "../eqso/inactivity-manager";
 import { moderationManager } from "../eqso/moderation-manager";
 import { relayManager } from "../eqso/relay-manager";
@@ -19,6 +150,7 @@ router.get("/users", async (_req, res) => {
     const users = await db.select({
       id:            usersTable.id,
       callsign:      usersTable.callsign,
+      email:         usersTable.email,
       isRelay:       usersTable.isRelay,
       status:        usersTable.status,
       role:          usersTable.role,
@@ -91,32 +223,8 @@ router.post("/users", async (req, res) => {
   }
 });
 
-// PATCH /api/admin/users/:id/status — approve / activate / deactivate
-router.patch("/users/:id/status", async (req, res) => {
-  try {
-    const id = Number(req.params.id);
-    const { status } = req.body as { status: string };
-
-    if (!["active", "inactive", "pending"].includes(status)) {
-      res.status(400).json({ error: "Estado inválido (active | inactive | pending)" });
-      return;
-    }
-
-    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, id)).limit(1);
-    if (!user) {
-      res.status(404).json({ error: "Usuario no encontrado" });
-      return;
-    }
-
-    await db.update(usersTable)
-      .set({ status, active: status === "active" })
-      .where(eq(usersTable.id, id));
-
-    res.json({ id, status });
-  } catch {
-    res.status(500).json({ error: "Error interno del servidor" });
-  }
-});
+// PATCH /api/admin/users/:id/status & DELETE /api/admin/users/:id
+router.use(createAdminUserLifecycleRouter());
 
 // PATCH /api/admin/users/:id/relay — toggle radio-relay flag
 router.patch("/users/:id/relay", async (req, res) => {
@@ -205,24 +313,6 @@ router.patch("/users/:id/relay-callsign", async (req, res) => {
     const val = relayCallsign ? relayCallsign.trim().toUpperCase() : null;
     await db.update(usersTable).set({ relayCallsign: val }).where(eq(usersTable.id, id));
     res.json({ id, relayCallsign: val });
-  } catch {
-    res.status(500).json({ error: "Error interno del servidor" });
-  }
-});
-
-// DELETE /api/admin/users/:id — delete user
-router.delete("/users/:id", async (req, res) => {
-  try {
-    const id = Number(req.params.id);
-
-    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, id)).limit(1);
-    if (!user) {
-      res.status(404).json({ error: "Usuario no encontrado" });
-      return;
-    }
-
-    await db.delete(usersTable).where(eq(usersTable.id, id));
-    res.json({ deleted: true, callsign: user.callsign });
   } catch {
     res.status(500).json({ error: "Error interno del servidor" });
   }
@@ -542,6 +632,13 @@ router.post(
 // GET /api/admin/email/status — sanitized SMTP configuration status
 router.get("/email/status", (_req, res) => {
   res.json(getMailerConfigStatus());
+});
+
+// GET /api/admin/email/history — recent email delivery attempts (sanitized, newest first)
+router.get("/email/history", (req, res) => {
+  const rawLimit = typeof req.query.limit === "string" ? Number.parseInt(req.query.limit, 10) : 30;
+  const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 50) : 30;
+  res.json({ entries: getEmailHistory(limit) });
 });
 
 // POST /api/admin/email/test — send a test notification email to ADMIN_NOTIFY_EMAIL
