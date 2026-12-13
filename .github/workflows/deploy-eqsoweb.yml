@@ -1,0 +1,80 @@
+name: Desplegar eqsoweb.com en IONOS Cloud
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "artifacts/epsoweb/**"
+      - ".github/workflows/deploy-eqsoweb.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-eqsoweb
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    name: Compilar y subir eqsoweb.com
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: "10.26.1"
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: pnpm
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Comprobar tipos de eqsoweb
+        run: pnpm --filter @workspace/epsoweb run typecheck
+
+      - name: Compilar sitio estático (BASE_PATH=/)
+        env:
+          PORT: "22934"
+          BASE_PATH: "/"
+        run: pnpm --filter @workspace/epsoweb run build
+
+      - name: Verificar archivos generados
+        run: |
+          test -f artifacts/epsoweb/dist/public/index.html
+          test -f artifacts/epsoweb/dist/public/.htaccess
+
+      - name: Sincronizar con IONOS Cloud por SSH (rsync)
+        env:
+          IONOS_SSH_HOST: ${{ secrets.IONOS_SSH_HOST }}
+          IONOS_SSH_USER: ${{ secrets.IONOS_SSH_USER }}
+          IONOS_SSH_PORT: ${{ secrets.IONOS_SSH_PORT }}
+          IONOS_SSH_KEY: ${{ secrets.IONOS_SSH_KEY }}
+        run: |
+          if [ -z "$IONOS_SSH_HOST" ] || [ -z "$IONOS_SSH_USER" ] || [ -z "$IONOS_SSH_KEY" ]; then
+            echo "Faltan secrets de GitHub (IONOS_SSH_HOST, IONOS_SSH_USER o IONOS_SSH_KEY)." >&2
+            exit 1
+          fi
+          PORT="${IONOS_SSH_PORT:-22}"
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$IONOS_SSH_KEY" > ~/.ssh/ionos_deploy
+          chmod 600 ~/.ssh/ionos_deploy
+          rsync -avz --delete \
+            --exclude='.well-known/' \
+            --chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r \
+            -e "ssh -i ~/.ssh/ionos_deploy -p ${PORT} -o StrictHostKeyChecking=accept-new" \
+            artifacts/epsoweb/dist/public/ \
+            "${IONOS_SSH_USER}@${IONOS_SSH_HOST}:/var/www/eqsoweb.com/public_html/"
+          rm -f ~/.ssh/ionos_deploy
+
+      - name: Resultado
+        if: success()
+        run: |
+          echo "Deploy de eqsoweb.com completado correctamente."
+          echo "Commit: ${{ github.sha }}"

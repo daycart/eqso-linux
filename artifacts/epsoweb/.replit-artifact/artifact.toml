@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/epsoweb/"
+title = "epsoweb.com — eQSO ASORAPA"
+description = "Web informativa y portal de documentación de eQSO ASORAPA (epsoweb.com): explica en qué consiste el sistema de radio CB por internet, cómo usar el cliente web con acceso directo a la aplicación, y ofrece guías paso a paso para instalar y calibrar un nodo de radioenlace en Windows, Linux y Raspberry Pi."
+version = "1.0.0"
+id = "artifacts/epsoweb"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/epsoweb/" ]
+localPort = 22934
+
+[services.development]
+run = "pnpm --filter @workspace/epsoweb run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/epsoweb", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/epsoweb/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22934"
+BASE_PATH = "/epsoweb/"
