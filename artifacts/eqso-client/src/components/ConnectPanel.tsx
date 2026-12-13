@@ -105,16 +105,20 @@ export function ConnectPanel({
     <div className="flex flex-1 items-center justify-center p-6">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
-          <div className="w-20 h-20 rounded-full bg-green-900/40 border-2 border-green-600 flex items-center justify-center mx-auto mb-4">
-            <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.5" stroke="currentColor" className="w-10 h-10 text-green-400">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 7.5l16.5-4.125M12 6.75c-2.708 0-5.363.224-7.948.655C2.999 7.58 2.25 8.507 2.25 9.574v9.176A2.25 2.25 0 004.5 21h15a2.25 2.25 0 002.25-2.25V9.574c0-1.067-.75-1.994-1.802-2.169A48.329 48.329 0 0012 6.75zm-1.683 6.443l-.005.005-.006-.005.006-.005.005.005zm-.005 2.146l-.005-.005.005-.006.006.006-.006.005zm-2.116-.006l-.005.005-.006-.005.005-.005.006.005zm-.005-2.146l-.006-.005.006-.005.005.005-.005.005z" />
+          <div className="w-16 h-16 rounded-2xl bg-primary/15 border-2 border-primary flex items-center justify-center mx-auto mb-4 shadow-lg shadow-primary/15">
+            <svg viewBox="0 0 24 24" fill="none" strokeWidth="2" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" className="w-8 h-8 text-primary">
+              <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9" />
+              <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5" />
+              <circle cx="12" cy="12" r="2" fill="currentColor" />
+              <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5" />
+              <path d="M19.1 4.9C23 8.8 23 15.1 19.1 19" />
             </svg>
           </div>
-          <h1 className="text-2xl font-bold text-white">eQSO ASORAPA</h1>
-          <p className="text-sm text-gray-400 mt-1">Enlace CB27 via Internet</p>
+          <h1 className="text-2xl font-extrabold tracking-tight text-gray-100">eqsoweb</h1>
+          <p className="text-xs font-mono uppercase tracking-[0.18em] text-primary mt-1.5">Enlace CB27 vía Internet</p>
         </div>
 
-        <div className="bg-gray-900 border border-gray-800 rounded-xl p-6 space-y-5">
+        <div className="bg-gray-900 border border-white/10 rounded-xl p-6 space-y-5 shadow-2xl">
           {error && (
             <div className="bg-red-950/50 border border-red-800 text-red-300 text-sm rounded-lg px-4 py-3">
               {error}
@@ -130,7 +134,7 @@ export function ConnectPanel({
               value={chosenServerId}
               onChange={(e) => setChosenServerId(e.target.value)}
               disabled={isConnected}
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-white focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500 text-sm disabled:opacity-60"
+              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-gray-100 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-sm disabled:opacity-60"
             >
               {serverList.map((s) => (
                 <option key={s.id} value={s.id}>{s.label}</option>
@@ -284,31 +288,31 @@ export function ConnectPanel({
             <button
               onClick={handleConnect}
               disabled={!canConnect}
-              className="w-full bg-green-600 hover:bg-green-500 disabled:bg-gray-700 disabled:text-gray-500 text-white font-semibold rounded-lg py-3 transition-colors"
+              className="w-full bg-primary hover:brightness-110 disabled:bg-gray-700 disabled:text-gray-500 text-primary-foreground font-semibold rounded-lg py-3 transition-all"
             >
               {isConnecting ? "Conectando..." : "Conectar al servidor"}
             </button>
           ) : (
             <div className="space-y-2">
-              <div className="flex items-center gap-2 text-green-400 text-sm">
-                <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse flex-shrink-0" />
+              <div className="flex items-center gap-2 text-emerald-400 text-sm">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0" />
                 <span>
                   Conectado
                   {connectedServerLabel ? (
-                    <span className="text-white"> · {connectedServerLabel}</span>
+                    <span className="text-gray-100"> · {connectedServerLabel}</span>
                   ) : null}
                 </span>
               </div>
               <button
                 onClick={onJoin}
                 disabled={isAuthenticated ? !displayCallsign : !callsign.trim()}
-                className="w-full bg-green-600 hover:bg-green-500 disabled:bg-gray-700 disabled:text-gray-500 text-white font-semibold rounded-lg py-3 transition-colors"
+                className="w-full bg-primary hover:brightness-110 disabled:bg-gray-700 disabled:text-gray-500 text-primary-foreground font-semibold rounded-lg py-3 transition-all"
               >
                 Entrar a la sala #{selectedRoom}
               </button>
               <button
                 onClick={handleChangeServer}
-                className="w-full text-xs text-gray-500 hover:text-gray-300 py-1 transition-colors"
+                className="w-full text-xs text-gray-400 hover:text-gray-200 py-1 transition-colors"
               >
                 Cambiar servidor
               </button>
@@ -316,13 +320,13 @@ export function ConnectPanel({
           )}
         </div>
 
-        <div className="mt-4 bg-gray-900/50 border border-gray-800 rounded-lg p-4">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+        <div className="mt-4 bg-gray-900/60 border border-white/10 rounded-lg p-4">
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
             Clientes Windows eQSO
           </p>
-          <p className="text-xs text-gray-500 leading-relaxed">
+          <p className="text-xs text-gray-400 leading-relaxed">
             Conecta desde Windows directamente al servidor local TCP puerto{" "}
-            <span className="text-green-400 font-mono">2171</span>. Compatible al 100%
+            <span className="text-primary font-mono">2171</span>. Compatible al 100%
             con el cliente eQSO original.
           </p>
         </div>

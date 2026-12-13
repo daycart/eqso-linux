@@ -3,12 +3,42 @@ import { Link } from 'wouter';
 import {
   Radio, Globe, Github, ArrowRight, Copy, Check, Monitor, Terminal, Cpu, Mic,
   Speaker, Cable, Usb, KeyRound, Server, Wifi, Wrench, AlertTriangle, Users, Hash,
-  Smartphone, ShieldCheck, Activity, Gauge, Menu, X, BookOpen,
+  Smartphone, ShieldCheck, Activity, Gauge, Menu, X, BookOpen, ExternalLink,
 } from 'lucide-react';
 
 type Lang = 'es' | 'en';
-const APP = 'https://asorapa.sytes.net';
+const APP = 'https://app.eqsoweb.com';
 const REPO = 'https://github.com/daycart/eqso-linux';
+const HW_LINKS: Partial<Record<number, { name: string; store: string; url: string; tagEs: string; tagEn: string }>> = {
+  0: {
+    name: 'President Teddy II+ ASC',
+    store: 'LocuraDigital',
+    url: 'https://www.locuradigital.com/emisoras_c_b_27_mhz/president/tedd-ii-asc-president-emisora-cb-27-mhz.htm',
+    tagEs: 'Ejemplo recomendado',
+    tagEn: 'Recommended pick',
+  },
+  1: {
+    name: 'Sirio Thunder 27',
+    store: 'Ondamania',
+    url: 'https://www.ondamania.com/b2c/producto/sirio_thunder27/1/sirio-antena-thunder-27-antena-cb-27-mhz',
+    tagEs: 'Ejemplo recomendado',
+    tagEn: 'Recommended pick',
+  },
+  2: {
+    name: 'Sound Blaster Play! 3',
+    store: 'Astroradio',
+    url: 'https://www.astroradio.com/p/tarjeta-de-sonido-sound-blaster-play-3/',
+    tagEs: 'Ejemplo recomendado',
+    tagEn: 'Recommended pick',
+  },
+  3: {
+    name: 'Sound Card Adapter 3002 USB',
+    store: 'Astroradio',
+    url: 'https://www.astroradio.com/p/sound_card_adapter_3002_usb/',
+    tagEs: 'Ejemplo recomendado',
+    tagEn: 'Recommended pick',
+  },
+};
 const IMG = `${import.meta.env.BASE_URL}images/hero-cb-desk.jpg`;
 const PS1 = 'irm https://raw.githubusercontent.com/daycart/eqso-linux/main/artifacts/relay-daemon/install/install-relay.ps1 | iex';
 const SH = 'curl -fsSL https://raw.githubusercontent.com/daycart/eqso-linux/main/artifacts/relay-daemon/install/install-operator.sh | sudo bash';
@@ -41,6 +71,7 @@ const T = {
     hwK: '03 — Hardware', hwT: 'Lo que necesita un nodo de radioenlace CB',
     hw: [
       ['Transceptor CB27', 'Con tomas externas de micro y altavoz (President, Midland, Superstar, estilo Kenwood).'],
+      ['Antena CB27', 'Antena de base o balconera para 27 MHz con ROE ajustada para cubrir tu zona por RF.'],
       ['Tarjeta de sonido USB', 'Con jacks 3,5 mm separados: MIC (rosa) y auriculares (verde). Sound Blaster Play! 3, CM108, Sabrent, Ugreen.'],
       ['Adaptador USB-serie PTT', 'CH340/CH341/CH343 o CP2102; la línea RTS acciona el PTT.'],
       ['2 cables TRS 3,5 mm', 'Altavoz CB → MIC USB (rosa). Auriculares USB (verde) → micro CB.'],
@@ -120,6 +151,7 @@ const T = {
     hwK: '03 — Hardware', hwT: 'What a CB radio-link node needs',
     hw: [
       ['CB27 transceiver', 'With external mic and speaker jacks (President, Midland, Superstar, Kenwood-style).'],
+      ['CB27 antenna', 'Base or balcony 27 MHz antenna tuned for low SWR to cover your local area over RF.'],
       ['USB sound card', 'Separate 3.5 mm jacks: MIC (pink) and headphones (green). Sound Blaster Play! 3, CM108, Sabrent, Ugreen.'],
       ['USB-to-serial PTT adapter', 'CH340/CH341/CH343 or CP2102; the RTS line drives PTT.'],
       ['2× 3.5 mm TRS cables', 'CB speaker → USB MIC (pink). USB headphones (green) → CB mic.'],
@@ -236,7 +268,7 @@ export default function Home() {
   "callsign": "${call}",
   "room": "CB",
   "password": "${tok}",
-  "server": "asorapa.sytes.net",
+  "server": "app.eqsoweb.com",
   "port": 2172,
   "audio": {
     "vox": true,
@@ -250,7 +282,7 @@ export default function Home() {
 }`;
   const archIcons = [Radio, Cpu, Server, Smartphone];
   const webIcons = [Hash, Users, Mic, Smartphone, ShieldCheck];
-  const hwIcons = [Radio, Speaker, Usb, Cable, KeyRound];
+  const hwIcons = [Radio, Wifi, Speaker, Usb, Cable, KeyRound];
   const platIcons = [Monitor, Terminal, Cpu];
   const params: [string, string][] = [['voxThresholdRms', '800'], ['voxSustainRms', '150'], ['voxHangMs', '1800'], ['rxHangMs', '1200'], ['inputGain', '1.0'], ['outputGain', '1.0'], ['postRxSuppressMs', '2500'], ['postTxSuppressMs', '600']];
 
@@ -392,7 +424,7 @@ export default function Home() {
           <Reveal>
             <div className="rounded-xl bg-[hsl(222_47%_11%)] text-[hsl(40_38%_93%)] p-5 shadow-2xl shadow-[hsl(222_47%_11%/0.3)] border border-white/10">
               <div className="flex items-center justify-between text-xs font-mono text-white/50 mb-4">
-                <span className="flex items-center gap-2"><Wifi className="w-3.5 h-3.5 text-[hsl(152_60%_50%)]" />asorapa.sytes.net</span><span>#CB</span>
+                <span className="flex items-center gap-2"><Wifi className="w-3.5 h-3.5 text-[hsl(152_60%_50%)]" />app.eqsoweb.com</span><span>#CB</span>
               </div>
               <div className="grid grid-cols-[110px_1fr] gap-4">
                 <div className="space-y-1 text-sm font-mono">
@@ -419,16 +451,36 @@ export default function Home() {
       {/* HARDWARE */}
       <section id="hardware" className="max-w-7xl mx-auto px-5 py-24 scroll-mt-16">
         <Head k={t.hwK} title={t.hwT} />
-        <div className="grid md:grid-cols-6 gap-4">
+        <div className="grid md:grid-cols-3 gap-4">
           {t.hw.map(([h, p], i) => {
             const I = hwIcons[i];
+            const rec = HW_LINKS[i];
             return (
-              <Reveal key={h} className={i < 2 ? 'md:col-span-3' : 'md:col-span-2'}>
-                <div className="h-full rounded-lg border bg-card p-6 hover:border-primary transition-colors">
+              <Reveal key={h}>
+                <div className="h-full flex flex-col rounded-lg border bg-card p-6 hover:border-primary transition-colors">
                   <I className="w-6 h-6 text-primary mb-4" />
                   <h3 className="font-bold mb-1.5">{h}</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">{p}</p>
-                  {i === 1 && <div className="mt-4 flex gap-3 text-xs font-mono"><span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-[hsl(330_75%_68%)]" />MIC</span><span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-[hsl(120_50%_45%)]" />OUT</span></div>}
+                  {i === 2 && <div className="mt-4 flex gap-3 text-xs font-mono"><span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-[hsl(330_75%_68%)]" />MIC</span><span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-[hsl(120_50%_45%)]" />OUT</span></div>}
+                  {rec && (
+                    <a
+                      href={rec.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid={`link-hw-rec-${i}`}
+                      className="mt-auto pt-4"
+                    >
+                      <div className="flex items-center justify-between gap-2 rounded-md border bg-muted/60 hover:bg-primary/10 hover:border-primary/50 px-3 py-2.5 transition-colors">
+                        <div className="min-w-0">
+                          <div className="font-mono text-[10px] uppercase tracking-wider text-primary">
+                            {lang === 'es' ? rec.tagEs : rec.tagEn} · {rec.store}
+                          </div>
+                          <div className="text-xs font-semibold text-foreground truncate">{rec.name}</div>
+                        </div>
+                        <ExternalLink className="w-4 h-4 shrink-0 text-primary" />
+                      </div>
+                    </a>
+                  )}
                 </div>
               </Reveal>
             );
@@ -609,7 +661,7 @@ export default function Home() {
       <footer className="bg-[hsl(222_47%_11%)] text-white/60 text-sm">
         <div className="max-w-7xl mx-auto px-5 py-8 flex flex-col md:flex-row gap-4 justify-between items-center">
           <div className="flex items-center gap-2"><Radio className="w-4 h-4 text-primary" /><span className="text-white font-bold">eqsoweb</span> · eqsoweb.com · {t.foot}</div>
-          <div className="flex items-center gap-4"><Link href="/docs" className="hover:text-primary">{lang === 'es' ? 'Documentación' : 'Docs'}</Link><a href={APP} target="_blank" rel="noreferrer" className="hover:text-primary">asorapa.sytes.net</a><a href={REPO} target="_blank" rel="noreferrer" className="hover:text-primary">GitHub</a><LangSw /></div>
+          <div className="flex items-center gap-4"><Link href="/docs" className="hover:text-primary">{lang === 'es' ? 'Documentación' : 'Docs'}</Link><a href={APP} target="_blank" rel="noreferrer" className="hover:text-primary">app.eqsoweb.com</a><a href={REPO} target="_blank" rel="noreferrer" className="hover:text-primary">GitHub</a><LangSw /></div>
         </div>
       </footer>
     </div>

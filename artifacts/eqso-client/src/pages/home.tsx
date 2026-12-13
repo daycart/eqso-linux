@@ -301,15 +301,20 @@ interface AppHeaderProps {
 
 function AppHeader({ auth, eqsoStatus, pttConfig, portOpen, onLogout, onAdmin, onRelayPanel, onPTTConfig }: AppHeaderProps) {
   return (
-    <header className="border-b border-gray-800 px-4 sm:px-6 py-3 flex flex-wrap items-center gap-3">
-      <div className="flex flex-wrap items-center gap-2 min-w-0">
-        <div className="w-8 h-8 rounded-full bg-green-600 flex items-center justify-center">
-          <svg viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 text-white">
-            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/>
+    <header className="bg-card/95 border-b border-white/10 px-4 sm:px-6 py-3 flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+        <div className="w-8 h-8 rounded-md bg-primary text-primary-foreground flex items-center justify-center shadow-sm">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-4.5 h-4.5">
+            <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9" />
+            <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5" />
+            <circle cx="12" cy="12" r="2" fill="currentColor" />
+            <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5" />
+            <path d="M19.1 4.9C23 8.8 23 15.1 19.1 19" />
           </svg>
         </div>
-        <span className="font-bold text-lg tracking-wide">eQSO ASORAPA</span>
-        <span className="text-xs text-gray-500 font-mono">CB27 / Radio Link</span>
+        <span className="font-extrabold text-lg tracking-tight text-foreground">eqsoweb</span>
+        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+        <span className="text-xs text-muted-foreground font-mono">CB27 / Radio Link</span>
       </div>
 
       <div className="ml-auto flex flex-wrap items-center gap-3 min-w-0 max-w-full">

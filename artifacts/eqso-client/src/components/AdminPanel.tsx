@@ -361,13 +361,13 @@ export function AdminPanel({ token, onClose }: AdminPanelProps) {
       <div className="border-b border-gray-800 px-6 py-4 flex items-center justify-between">
         <div>
           <h2 className="text-lg font-semibold text-gray-100">Panel de administracion</h2>
-          <p className="text-xs text-gray-500 mt-0.5">Gestion del sistema eQSO ASORAPA</p>
+          <p className="text-xs text-gray-400 mt-0.5">Gestion del sistema eqsoweb</p>
         </div>
         <div className="flex items-center gap-3">
           {activeSection === "usuarios" && (
             <button
               onClick={() => setShowCreate(true)}
-              className="bg-green-700 hover:bg-green-600 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+              className="bg-primary hover:brightness-110 text-primary-foreground text-sm font-semibold px-4 py-2 rounded-lg transition-all"
             >
               + Nuevo usuario
             </button>

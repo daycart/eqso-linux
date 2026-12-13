@@ -90,8 +90,8 @@ export function RoomPanel({
           {rooms.map((room) => (
             <button key={room} type="button" aria-current={room === currentRoom ? "true" : undefined}
               onClick={() => { onPttEnd(); setUsersOpen(false); onRoomChange(room); }}
-              className={`min-h-11 shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors ${room === currentRoom ? "border-green-700/70 bg-green-900/40 text-green-200" : "border-transparent text-gray-400 hover:bg-gray-800"}`}>
-              <span className="mr-1 text-green-500">#</span>{room}
+              className={`min-h-11 shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors ${room === currentRoom ? "border-primary bg-primary text-primary-foreground" : "border-transparent text-gray-400 hover:bg-gray-800"}`}>
+              <span className={`mr-1 ${room === currentRoom ? "text-primary-foreground/80" : "text-primary"}`}>#</span>{room}
             </button>
           ))}
         </nav>
@@ -142,13 +142,13 @@ export function RoomPanel({
                   title={isActive ? `Sala activa: #${room}` : `Cambiar a sala #${room}`}
                   className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors flex items-center justify-between gap-1 ${
                     isActive
-                      ? "bg-green-900/50 text-green-300 font-medium"
-                      : "text-gray-500 hover:bg-gray-800 hover:text-gray-300"
+                      ? "bg-primary text-primary-foreground font-semibold"
+                      : "text-gray-400 hover:bg-gray-800 hover:text-gray-100"
                   }`}
                 >
                   <span># {room}</span>
                   {isActive && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-green-400 flex-shrink-0" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-primary-foreground flex-shrink-0" />
                   )}
                 </button>
               );
@@ -245,12 +245,12 @@ export function RoomPanel({
 
         <div className="px-4 py-3 border-t border-gray-800">
           <div className="flex items-center gap-2 mb-3">
-            <div className="w-7 h-7 rounded-full bg-green-700 flex items-center justify-center text-xs font-bold text-green-100 flex-shrink-0">
+            <div className="w-7 h-7 rounded-full bg-primary flex items-center justify-center text-xs font-bold text-primary-foreground flex-shrink-0">
               {currentName[0]}
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-mono text-white truncate">{currentName}</p>
-              <p className="text-xs text-green-400"># {currentRoom}</p>
+              <p className="text-sm font-mono text-gray-100 truncate">{currentName}</p>
+              <p className="text-xs text-primary font-mono"># {currentRoom}</p>
             </div>
           </div>
           <button
@@ -367,20 +367,20 @@ export function RoomPanel({
                 disabled={channelBusy && !pttActive}
                 className={`eqso-ptt-button ${pttActive && pttGranted ? "tx" : pttActive ? "waiting" : channelBusy ? "locked" : ""} w-40 h-40 rounded-full flex flex-col items-center justify-center gap-2 transition-all duration-150 select-none touch-none
                   ${pttActive && pttGranted
-                    ? "bg-red-600 scale-95 shadow-lg shadow-red-900/50 border-4 border-red-400"
+                    ? "bg-red-600 scale-95 shadow-lg shadow-red-900/50 border-4 border-red-400 text-red-50"
                     : pttActive && !pttGranted
-                    ? "bg-orange-700 scale-95 border-4 border-orange-500"
+                    ? "bg-amber-700 scale-95 border-4 border-amber-400 text-white"
                     : channelBusy
-                    ? "bg-gray-800 border-4 border-gray-700 cursor-not-allowed opacity-60"
-                    : "bg-green-700 hover:bg-green-600 active:scale-95 border-4 border-green-500 shadow-lg shadow-green-900/30 cursor-pointer"
+                    ? "bg-gray-800 border-4 border-gray-700 cursor-not-allowed opacity-60 text-gray-400"
+                    : "bg-primary hover:brightness-110 active:scale-95 border-4 border-amber-300/70 ring-8 ring-primary/20 shadow-xl shadow-primary/25 cursor-pointer text-primary-foreground"
                   }`}
               >
-                <svg viewBox="0 0 24 24" fill="currentColor" className={`w-14 h-14 ${pttActive && pttGranted ? "text-red-100" : "text-white"}`}>
+                <svg viewBox="0 0 24 24" fill="currentColor" className="w-14 h-14">
                   <path d="M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3z"/>
                   <path d="M19 10v1a7 7 0 0 1-14 0v-1h2v1a5 5 0 0 0 10 0v-1h2z"/>
                   <rect x="11" y="18" width="2" height="4"/>
                 </svg>
-                <span className="text-xs font-bold text-white/80 uppercase tracking-widest">
+                <span className="text-xs font-extrabold uppercase tracking-widest">
                   {pttActive && pttGranted ? "TX" : pttActive ? "..." : "PTT"}
                 </span>
               </button>

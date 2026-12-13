@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import {
-  Cable, Usb, Radio, Monitor, Terminal, Cpu, Wrench, Activity,
-  RefreshCw, AlertTriangle, ShieldAlert, CheckCircle2, Copy, Check,
+  Cable, Usb, Radio, Wifi, Monitor, Terminal, Cpu, Wrench, Activity,
+  RefreshCw, AlertTriangle, ShieldAlert, CheckCircle2, Copy, Check, ExternalLink,
 } from 'lucide-react';
 import type { Lang } from '@/data/docs-phase1';
 
@@ -66,8 +66,86 @@ function Callout({
 
 export function GuideHardwareCableado({ lang }: { lang: Lang }) {
   const es = lang === 'es';
+  const recommendedGear = [
+    {
+      category: es ? 'EMISORA CB27 RECOMENDADA' : 'RECOMMENDED CB27 TRANSCEIVER',
+      name: 'President Teddy II+ ASC',
+      store: 'LocuraDigital',
+      url: 'https://www.locuradigital.com/emisoras_c_b_27_mhz/president/tedd-ii-asc-president-emisora-cb-27-mhz.htm',
+      desc: es
+        ? 'Emisora CB 27 MHz compacta con squelch automático ASC, muy práctica para montar un radioenlace estable.'
+        : 'Compact 27 MHz CB transceiver with ASC automatic squelch — practical and reliable for a 24/7 radio-link node.',
+      Icon: Radio,
+    },
+    {
+      category: es ? 'ANTENA BALCONERA CB27' : 'CB27 BALCONY ANTENNA',
+      name: 'Sirio Thunder 27',
+      store: 'Ondamania',
+      url: 'https://www.ondamania.com/b2c/producto/sirio_thunder27/1/sirio-antena-thunder-27-antena-cb-27-mhz',
+      desc: es
+        ? 'Antena balconera compacta de 27 MHz para instalaciones domésticas donde no se puede montar antena en tejado.'
+        : 'Compact 27 MHz balcony antenna ideal for home setups where a rooftop mast is not possible.',
+      Icon: Wifi,
+    },
+    {
+      category: es ? 'TARJETA DE SONIDO USB' : 'USB SOUND CARD',
+      name: 'Sound Blaster Play! 3',
+      store: 'Astroradio',
+      url: 'https://www.astroradio.com/p/tarjeta-de-sonido-sound-blaster-play-3/',
+      desc: es
+        ? 'Tarjeta USB con jacks 3,5 mm separados de micrófono (rosa) y salida (verde), probada en Windows, Linux y Raspberry Pi.'
+        : 'USB sound card with separate 3.5 mm pink MIC and green OUT jacks, tested across Windows, Linux, and Raspberry Pi.',
+      Icon: Usb,
+    },
+    {
+      category: es ? 'CABLE / ADAPTADOR SERIE PTT' : 'SERIAL PTT ADAPTER / CABLE',
+      name: 'Sound Card Adapter 3002 USB',
+      store: 'Astroradio',
+      url: 'https://www.astroradio.com/p/sound_card_adapter_3002_usb/',
+      desc: es
+        ? 'Adaptador USB diseñado para enlazar la emisora con el PC o Raspberry Pi y gestionar el PTT serie de forma limpia.'
+        : 'USB radio interface designed to link the transceiver to a PC or Raspberry Pi with clean serial PTT control.',
+      Icon: Cable,
+    },
+  ];
   return (
     <div className="space-y-8">
+      <section>
+        <h2 className="text-2xl font-extrabold tracking-tight mb-3">
+          {es ? 'Hardware recomendado para el montaje' : 'Recommended hardware for your setup'}
+        </h2>
+        <p className="text-muted-foreground leading-relaxed mb-4">
+          {es
+            ? 'Si estás montando tu primer nodo CB27 y buscas material probado y fácil de conseguir, aquí tienes cuatro referencias directas en tienda:'
+            : 'If you are building your first CB27 node and want proven, easy-to-source hardware, here are four direct store references:'}
+        </p>
+        <div className="grid md:grid-cols-2 gap-4">
+          {recommendedGear.map(({ category, name, store, url, desc, Icon }) => (
+            <a
+              key={name}
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex flex-col rounded-lg border bg-card p-5 hover:border-primary transition-colors"
+            >
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="flex items-center gap-2 font-mono text-[11px] font-semibold text-primary">
+                  <Icon className="w-4 h-4" />
+                  {category}
+                </span>
+                <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
+              </div>
+              <div className="font-bold text-base mb-1.5">{name}</div>
+              <p className="text-sm text-muted-foreground leading-relaxed mb-4">{desc}</p>
+              <div className="mt-auto inline-flex items-center gap-1.5 text-xs font-semibold text-primary group-hover:underline">
+                {es ? `Ver en ${store}` : `View at ${store}`}
+                <ExternalLink className="w-3.5 h-3.5" />
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
+
       <section>
         <h2 className="text-2xl font-extrabold tracking-tight mb-3">
           {es ? '1. Esquema de cables de audio (CB ↔ Tarjeta USB)' : '1. Audio wiring map (CB ↔ USB sound card)'}
@@ -423,14 +501,14 @@ export function GuideDiagnosticoActualizaciones({ lang }: { lang: Lang }) {
         ['RMS fijo en 6–10 y el VOX nunca abre', 'Cable conectado en el jack equivocado o en un puerto combo TRRS sin divisor.', 'Conecta el altavoz de la radio al jack MIC rosa. Si es puerto combo, añade divisor TRRS → 2×TRS.'],
         ['La radio no entra en TX al hablar desde la web', 'Puerto serie ocupado (brltty/ModemManager en Linux o cliente web en Windows) o pin PTT incorrecto.', 'Cierra cualquier otro programa que use el puerto serie. Prueba method: "dtr" o inverted: true en CB.json.'],
         ['El enlace se realimenta al acabar una recepción', 'El eco del altavoz CB o la cola de audio vuelve a disparar el VOX.', 'Sube postRxSuppressMs a 6000–8000 ms y reduce outputGain o el volumen físico de la radio.'],
-        ['connected: false en /status', 'Token inválido/revocado o puerto TCP saliente 2172 bloqueado.', 'Comprueba conectividad con nc -zv asorapa.sytes.net 2172 y revisa el campo password en CB.json.'],
+        ['connected: false en /status', 'Token inválido/revocado o puerto TCP saliente 2172 bloqueado.', 'Comprueba conectividad con nc -zv app.eqsoweb.com 2172 y revisa el campo password en CB.json.'],
         ['Audio saliente muy bajo en la emisora CB', 'outputGain bajo o nivel de salida del sistema operativo bajo.', 'Sube outputGain hacia 1.5–2.0 y revisa alsamixer -c 1 (Linux) o el mezclador de sonido (Windows).'],
       ]
     : [
         ['RMS stuck at 6–10 and VOX never opens', 'Cable plugged into the wrong jack or into a TRRS combo port without a splitter.', 'Plug the radio speaker into the pink MIC jack. On a combo port, add a TRRS → 2×TRS splitter.'],
         ['Radio does not key TX when web users speak', 'Serial port is busy (brltty/ModemManager on Linux or web client on Windows) or wrong PTT pin.', 'Close any other program holding the serial port. Try method: "dtr" or inverted: true in CB.json.'],
         ['Relay loops/re-triggers right after RX ends', 'CB speaker echo or audio tail re-triggers VOX.', 'Raise postRxSuppressMs to 6000–8000 ms and lower outputGain or transceiver volume.'],
-        ['connected: false in /status', 'Invalid/revoked token or outbound TCP port 2172 blocked.', 'Test connectivity with nc -zv asorapa.sytes.net 2172 and verify the password field in CB.json.'],
+        ['connected: false in /status', 'Invalid/revoked token or outbound TCP port 2172 blocked.', 'Test connectivity with nc -zv app.eqsoweb.com 2172 and verify the password field in CB.json.'],
         ['Outgoing audio on CB radio is too quiet', 'Low outputGain or low OS playback mixer level.', 'Raise outputGain toward 1.5–2.0 and check alsamixer -c 1 (Linux) or Windows volume mixer.'],
       ];
 

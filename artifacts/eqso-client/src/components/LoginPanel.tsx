@@ -88,24 +88,28 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
     <div className="flex flex-1 items-center justify-center bg-gray-950 p-6">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-green-700 mb-4">
-            <svg viewBox="0 0 24 24" fill="currentColor" className="w-8 h-8 text-white">
-              <path d="M12 2a5 5 0 1 1 0 10A5 5 0 0 1 12 2zm0 12c5.33 0 8 2.67 8 4v2H4v-2c0-1.33 2.67-4 8-4z"/>
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20 mb-4">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-8 h-8">
+              <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9" />
+              <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5" />
+              <circle cx="12" cy="12" r="2" fill="currentColor" />
+              <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5" />
+              <path d="M19.1 4.9C23 8.8 23 15.1 19.1 19" />
             </svg>
           </div>
-          <h1 className="text-2xl font-bold text-gray-100">eQSO ASORAPA</h1>
-          <p className="text-sm text-gray-500 mt-1">CB27 / Radio Link</p>
+          <h1 className="text-2xl font-extrabold tracking-tight text-gray-100">eqsoweb</h1>
+          <p className="text-xs font-mono uppercase tracking-[0.18em] text-primary mt-1.5">CB27 · Radio Link</p>
         </div>
 
-        <div className="bg-gray-900 border border-gray-800 rounded-xl p-6 shadow-xl">
-          <div className="flex mb-6 rounded-lg overflow-hidden border border-gray-700">
+        <div className="bg-gray-900 border border-white/10 rounded-xl p-6 shadow-2xl">
+          <div className="flex mb-6 rounded-lg overflow-hidden border border-gray-700 p-0.5 bg-gray-950/60">
             <button
               type="button"
               onClick={() => { setMode("login"); setError(null); setPendingMsg(null); }}
-              className={`flex-1 py-2 text-sm font-medium transition-colors ${
+              className={`flex-1 py-2 text-sm font-semibold rounded-md transition-colors ${
                 mode === "login"
-                  ? "bg-green-700 text-white"
-                  : "bg-gray-800 text-gray-400 hover:text-gray-200"
+                  ? "bg-primary text-primary-foreground"
+                  : "text-gray-400 hover:text-gray-100"
               }`}
             >
               Iniciar sesion
@@ -113,10 +117,10 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
             <button
               type="button"
               onClick={() => { setMode("register"); setError(null); setPendingMsg(null); }}
-              className={`flex-1 py-2 text-sm font-medium transition-colors ${
+              className={`flex-1 py-2 text-sm font-semibold rounded-md transition-colors ${
                 mode === "register"
-                  ? "bg-green-700 text-white"
-                  : "bg-gray-800 text-gray-400 hover:text-gray-200"
+                  ? "bg-primary text-primary-foreground"
+                  : "text-gray-400 hover:text-gray-100"
               }`}
             >
               Registrarse
@@ -125,16 +129,16 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
 
           {pendingMsg ? (
             <div className="text-center py-4">
-              <div className="w-12 h-12 rounded-full bg-yellow-900 border border-yellow-700 flex items-center justify-center mx-auto mb-3">
-                <svg viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6 text-yellow-400">
+              <div className="w-12 h-12 rounded-full bg-amber-900/40 border border-amber-600/60 flex items-center justify-center mx-auto mb-3">
+                <svg viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6 text-amber-400">
                   <path d="M12 2a10 10 0 1 0 0 20A10 10 0 0 0 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
                 </svg>
               </div>
-              <p className="text-sm text-yellow-300 font-medium mb-1">Solicitud enviada</p>
+              <p className="text-sm text-amber-300 font-medium mb-1">Solicitud enviada</p>
               <p className="text-xs text-gray-400 leading-relaxed">{pendingMsg}</p>
               <button
                 onClick={() => { setPendingMsg(null); setMode("login"); }}
-                className="mt-4 text-xs text-green-400 hover:text-green-300 underline"
+                className="mt-4 text-xs text-primary hover:brightness-110 underline"
               >
                 Volver al inicio de sesion
               </button>
@@ -153,11 +157,11 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
                   maxLength={20}
                   autoComplete="username"
                   className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100
-                             placeholder:text-gray-600 focus:outline-none focus:border-green-600 focus:ring-1 focus:ring-green-600
+                             placeholder:text-gray-500 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary
                              font-mono tracking-wide uppercase"
                 />
                 {mode === "register" && (
-                  <p className="text-[11px] text-gray-600 mt-1">
+                  <p className="text-[11px] text-gray-500 mt-1">
                     Indicativos CB (ej: 30RCI184) y radioaficionado (ej: EA1ABC) aceptados.
                   </p>
                 )}
@@ -174,7 +178,7 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
                   placeholder="Contrasena"
                   autoComplete={mode === "login" ? "current-password" : "new-password"}
                   className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100
-                             placeholder:text-gray-600 focus:outline-none focus:border-green-600 focus:ring-1 focus:ring-green-600"
+                             placeholder:text-gray-500 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                 />
               </div>
 
@@ -191,7 +195,7 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
                       placeholder="Repite la contrasena"
                       autoComplete="new-password"
                       className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100
-                                 placeholder:text-gray-600 focus:outline-none focus:border-green-600 focus:ring-1 focus:ring-green-600"
+                                 placeholder:text-gray-500 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                     />
                   </div>
 
@@ -203,11 +207,11 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
                         name="userType"
                         checked={!isRelay}
                         onChange={() => setIsRelay(false)}
-                        className="mt-0.5 accent-green-600"
+                        className="mt-0.5 accent-orange-500"
                       />
                       <div>
-                        <span className="text-sm text-gray-200 font-medium">Usuario normal</span>
-                        <p className="text-xs text-gray-500 mt-0.5">
+                        <span className="text-sm text-gray-100 font-medium">Usuario normal</span>
+                        <p className="text-xs text-gray-400 mt-0.5">
                           Accede a salas sin activar el transmisor RF local.
                         </p>
                       </div>
@@ -218,19 +222,19 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
                         name="userType"
                         checked={isRelay}
                         onChange={() => setIsRelay(true)}
-                        className="mt-0.5 accent-green-600"
+                        className="mt-0.5 accent-orange-500"
                       />
                       <div>
-                        <span className="text-sm text-gray-200 font-medium">Radio-enlace (0R-)</span>
-                        <p className="text-xs text-gray-500 mt-0.5">
+                        <span className="text-sm text-gray-100 font-medium">Radio-enlace (0R-)</span>
+                        <p className="text-xs text-gray-400 mt-0.5">
                           Activa el transmisor RF via COM port. Prefijo 0R- automatico.
                         </p>
                       </div>
                     </label>
                   </div>
 
-                  <div className="rounded-lg bg-yellow-950 border border-yellow-800 px-3 py-2.5">
-                    <p className="text-xs text-yellow-300">
+                  <div className="rounded-lg bg-amber-950/60 border border-amber-700/60 px-3 py-2.5">
+                    <p className="text-xs text-amber-200">
                       El acceso queda pendiente hasta que el administrador apruebe tu registro.
                     </p>
                   </div>
@@ -246,8 +250,8 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-green-700 hover:bg-green-600 disabled:bg-gray-700 disabled:text-gray-500
-                           text-white font-medium py-2.5 rounded-lg text-sm transition-colors mt-2"
+                className="w-full bg-primary hover:brightness-110 disabled:bg-gray-700 disabled:text-gray-500
+                           text-primary-foreground font-semibold py-2.5 rounded-lg text-sm transition-all mt-2"
               >
                 {loading
                   ? "Procesando..."

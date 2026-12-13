@@ -22,7 +22,7 @@ import {
   GuideDiagnosticoActualizaciones,
 } from '@/components/docs-phase2-guides';
 
-const APP = 'https://asorapa.sytes.net';
+const APP = 'https://app.eqsoweb.com';
 const REPO = 'https://github.com/daycart/eqso-linux';
 
 function CodeBlock({ label, code, lang }: { label: string; code: string; lang: Lang }) {
@@ -100,14 +100,14 @@ function GuideAccesoWeb({ lang }: { lang: Lang }) {
         <ol className="space-y-3">
           {(es
             ? [
-                ['Abre la aplicación web', 'Entra en asorapa.sytes.net desde Chrome, Edge, Firefox o Safari.'],
+                ['Abre la aplicación web', 'Entra en app.eqsoweb.com desde Chrome, Edge, Firefox o Safari.'],
                 ['Pulsa la pestaña «Registrarse»', 'Junto a «Iniciar sesión» verás el formulario de solicitud de acceso.'],
                 ['Introduce tu indicativo y contraseña', 'El indicativo admite hasta 20 caracteres y se guarda en mayúsculas (indicativos CB como 30RC1184 o de radioaficionado). Introduce y confirma tu contraseña (mínimo 4 caracteres).'],
                 ['Elige el tipo de usuario', 'Marca «Usuario normal» si solo vas a entrar a las salas desde el navegador o el móvil, o «Radio-enlace (0R-)» si solicitas acceso como operador de radioenlace (añade el prefijo 0R- automáticamente).'],
                 ['Pulsa «Solicitar acceso»', 'El formulario indica que el acceso queda pendiente hasta que el administrador apruebe tu registro desde el panel de administración.'],
               ]
             : [
-                ['Open the web application', 'Go to asorapa.sytes.net from Chrome, Edge, Firefox, or Safari.'],
+                ['Open the web application', 'Go to app.eqsoweb.com from Chrome, Edge, Firefox, or Safari.'],
                 ['Switch to the Register tab', 'Next to Sign In you will see the access request form.'],
                 ['Enter your callsign and password', 'Callsigns allow up to 20 characters and are stored in uppercase (CB callsigns such as 30RC1184 or amateur callsigns). Enter and confirm your password (at least 4 characters).'],
                 ['Choose the user type', 'Select "Normal user" to talk in rooms from a browser or phone, or "Radio-link (0R-)" to request relay-operator access (adds the 0R- prefix automatically).'],
@@ -231,8 +231,8 @@ function GuideTokenRadioenlace({ lang }: { lang: Lang }) {
             <div className="font-mono text-lg font-bold mb-2">{call}</div>
             <p className="text-sm text-muted-foreground leading-relaxed">
               {es
-                ? 'En asorapa.sytes.net → Registrarse, elige «Radio-enlace (0R-)» y pulsa «Solicitar acceso». El prefijo 0R- se añade automáticamente y tu cuenta se activa cuando el administrador la aprueba en el panel.'
-                : 'At asorapa.sytes.net → Register, select "Radio-link (0R-)" and click "Request access". The 0R- prefix is added automatically and your account activates once approved in the admin panel.'}
+                ? 'En app.eqsoweb.com → Registrarse, elige «Radio-enlace (0R-)» y pulsa «Solicitar acceso». El prefijo 0R- se añade automáticamente y tu cuenta se activa cuando el administrador la aprueba en el panel.'
+                : 'At app.eqsoweb.com → Register, select "Radio-link (0R-)" and click "Request access". The 0R- prefix is added automatically and your account activates once approved in the admin panel.'}
             </p>
           </div>
           <div className="rounded-lg border bg-card p-5">
@@ -261,7 +261,7 @@ function GuideTokenRadioenlace({ lang }: { lang: Lang }) {
         <CodeBlock
           lang={lang}
           label="CB.json (fragmento / excerpt)"
-          code={`{\n  "callsign": "${call}",\n  "room": "CB",\n  "password": "${tok}",\n  "server": "asorapa.sytes.net",\n  "port": 2172\n}`}
+          code={`{\n  "callsign": "${call}",\n  "room": "CB",\n  "password": "${tok}",\n  "server": "app.eqsoweb.com",\n  "port": 2172\n}`}
         />
         <div className="grid md:grid-cols-2 gap-4 mt-4">
           <div className="rounded-lg border bg-card p-4">
@@ -938,7 +938,7 @@ export default function Docs() {
           <div className="flex items-center gap-4">
             <Link href="/" className="hover:text-primary">{es ? 'Portada' : 'Home'}</Link>
             <Link href="/docs" className="hover:text-primary">{es ? 'Documentación' : 'Docs'}</Link>
-            <a href={APP} target="_blank" rel="noreferrer" className="hover:text-primary">asorapa.sytes.net</a>
+            <a href={APP} target="_blank" rel="noreferrer" className="hover:text-primary">app.eqsoweb.com</a>
             <a href={REPO} target="_blank" rel="noreferrer" className="hover:text-primary">GitHub</a>
             <LangSw />
           </div>

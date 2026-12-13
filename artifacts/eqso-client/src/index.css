@@ -64,6 +64,13 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+
+  /* eqsoweb midnight-navy surfaces across all panels */
+  --color-gray-950: hsl(222 47% 8%);
+  --color-gray-900: hsl(222 47% 11%);
+  --color-gray-800: hsl(222 36% 18%);
+  --color-gray-700: hsl(222 28% 26%);
+  --color-gray-100: hsl(40 38% 93%);
 }
 
 :root {
@@ -73,40 +80,40 @@
   --elevate-1: rgba(0,0,0,.03);
   --elevate-2: rgba(0,0,0,.08);
 
-  /* Dark radio theme - greens */
-  --background: 222 47% 6%;
-  --foreground: 150 10% 90%;
-  --border: 220 20% 18%;
-  --card: 222 40% 9%;
-  --card-foreground: 150 10% 88%;
-  --card-border: 220 20% 16%;
-  --sidebar: 222 45% 7%;
-  --sidebar-foreground: 150 10% 85%;
-  --sidebar-border: 220 20% 14%;
-  --sidebar-primary: 142 70% 38%;
-  --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 222 35% 12%;
-  --sidebar-accent-foreground: 150 10% 80%;
-  --sidebar-ring: 142 60% 40%;
-  --popover: 222 40% 10%;
-  --popover-foreground: 150 10% 88%;
-  --popover-border: 220 20% 18%;
-  --primary: 142 70% 38%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 222 30% 15%;
-  --secondary-foreground: 150 10% 80%;
-  --muted: 222 35% 12%;
-  --muted-foreground: 220 15% 55%;
-  --accent: 142 50% 20%;
-  --accent-foreground: 142 70% 75%;
-  --destructive: 0 70% 45%;
+  /* eqsoweb dark console theme — midnight navy + CB amber/orange */
+  --background: 222 47% 8%;
+  --foreground: 40 38% 93%;
+  --border: 222 30% 22%;
+  --card: 222 47% 11%;
+  --card-foreground: 40 38% 93%;
+  --card-border: 222 30% 20%;
+  --sidebar: 222 47% 11%;
+  --sidebar-foreground: 40 38% 93%;
+  --sidebar-border: 222 30% 20%;
+  --sidebar-primary: 28 92% 50%;
+  --sidebar-primary-foreground: 222 47% 11%;
+  --sidebar-accent: 222 36% 18%;
+  --sidebar-accent-foreground: 40 38% 93%;
+  --sidebar-ring: 32 95% 52%;
+  --popover: 222 47% 11%;
+  --popover-foreground: 40 38% 93%;
+  --popover-border: 222 30% 22%;
+  --primary: 28 92% 50%;
+  --primary-foreground: 222 47% 11%;
+  --secondary: 222 36% 18%;
+  --secondary-foreground: 40 38% 90%;
+  --muted: 222 40% 15%;
+  --muted-foreground: 220 20% 64%;
+  --accent: 28 85% 22%;
+  --accent-foreground: 32 95% 68%;
+  --destructive: 0 70% 48%;
   --destructive-foreground: 0 0% 100%;
-  --input: 220 25% 20%;
-  --ring: 142 60% 40%;
-  --chart-1: 142 70% 45%;
-  --chart-2: 200 80% 50%;
+  --input: 222 30% 22%;
+  --ring: 32 95% 52%;
+  --chart-1: 28 92% 50%;
+  --chart-2: 152 60% 45%;
   --chart-3: 45 90% 55%;
-  --chart-4: 280 60% 55%;
+  --chart-4: 200 80% 50%;
   --chart-5: 0 70% 55%;
 
   --app-font-sans: 'Inter', sans-serif;

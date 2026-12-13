@@ -69,8 +69,8 @@ export function HomeServerModal({ onClose, onSaved }: Props) {
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-800">
           <div>
             <h2 className="text-base font-semibold text-gray-100">Servidor home</h2>
-            <p className="text-xs text-gray-500 mt-0.5">
-              Servidor eQSO ASORAPA donde te autenticas y conectas
+            <p className="text-xs text-gray-400 mt-0.5">
+              Servidor eqsoweb donde te autenticas y conectas
             </p>
           </div>
           <button
