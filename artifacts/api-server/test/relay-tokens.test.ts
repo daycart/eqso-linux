@@ -26,8 +26,8 @@ test("1.13 password migration and revocation are isolated per callsign", async (
   const originalServer = process.env.EQSO_PASSWORD;
   let localServerId: number | undefined;
   let localTokenId: number | undefined;
-  process.env.RELAY_TOKENS = "test-legacy-shared";
-  process.env.EQSO_PASSWORD = "test-server-password";
+  process.env.RELAY_TOKENS = "test-legacy-shared"; // secret-scan:ignore (token sintético de prueba)
+  process.env.EQSO_PASSWORD = "test-server-password"; // secret-scan:ignore (clave sintética de prueba)
   try {
     await ensureRelayTokensTable();
     assert.equal((await authenticateRelay(callsign, "test-legacy-shared")).allowed, true);

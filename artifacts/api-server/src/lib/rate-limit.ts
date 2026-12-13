@@ -28,6 +28,21 @@ export interface IpRateLimiter {
   size: () => number;
 }
 
+export interface FailureRateLimiterOptions {
+  windowMs: number;
+  maxFailures: number;
+  maxTrackedKeys?: number;
+  now?: () => number;
+}
+
+export interface FailureRateLimiter {
+  isBlocked: (key: string) => RateLimitCheckResult;
+  recordFailure: (key: string) => RateLimitCheckResult;
+  clearKey: (key: string) => void;
+  reset: () => void;
+  size: () => number;
+}
+
 export function normalizeClientIp(raw: string | undefined | null): string {
   if (!raw) return "unknown";
   const trimmed = raw.trim();
@@ -125,5 +140,103 @@ export function createIpRateLimiter(options: IpRateLimiterOptions): IpRateLimite
     middleware,
     reset: () => hits.clear(),
     size: () => hits.size,
+  };
+}
+
+export function createFailureRateLimiter(
+  options: FailureRateLimiterOptions,
+): FailureRateLimiter {
+  const windowMs = Math.max(1000, options.windowMs);
+  const maxFailures = Math.max(1, options.maxFailures);
+  const maxTrackedKeys = Math.max(100, options.maxTrackedKeys ?? 10_000);
+  const now = options.now ?? (() => Date.now());
+  const failures = new Map<string, number[]>();
+
+  function pruneExpired(currentTime: number) {
+    const cutoff = currentTime - windowMs;
+    for (const [key, timestamps] of failures) {
+      const fresh = timestamps.filter((ts) => ts > cutoff);
+      if (fresh.length === 0) {
+        failures.delete(key);
+      } else if (fresh.length !== timestamps.length) {
+        failures.set(key, fresh);
+      }
+    }
+  }
+
+  function isBlocked(key: string): RateLimitCheckResult {
+    const currentTime = now();
+    const cutoff = currentTime - windowMs;
+    const existing = failures.get(key);
+    const fresh = existing ? existing.filter((ts) => ts > cutoff) : [];
+
+    if (fresh.length === 0) {
+      if (existing) failures.delete(key);
+      return { allowed: true, remaining: maxFailures, retryAfterSeconds: 0 };
+    }
+
+    if (fresh.length !== existing?.length) {
+      failures.set(key, fresh);
+    }
+
+    if (fresh.length >= maxFailures) {
+      const oldest = fresh[0] ?? currentTime;
+      const retryAfterMs = Math.max(1000, oldest + windowMs - currentTime);
+      return {
+        allowed: false,
+        remaining: 0,
+        retryAfterSeconds: Math.ceil(retryAfterMs / 1000),
+      };
+    }
+
+    return {
+      allowed: true,
+      remaining: Math.max(0, maxFailures - fresh.length),
+      retryAfterSeconds: 0,
+    };
+  }
+
+  function recordFailure(key: string): RateLimitCheckResult {
+    const currentTime = now();
+    const cutoff = currentTime - windowMs;
+    const existing = failures.get(key);
+    const fresh = existing ? existing.filter((ts) => ts > cutoff) : [];
+
+    if (!existing && failures.size >= maxTrackedKeys) {
+      pruneExpired(currentTime);
+      if (failures.size >= maxTrackedKeys) {
+        const oldestKey = failures.keys().next().value;
+        if (oldestKey !== undefined) failures.delete(oldestKey);
+      }
+    }
+
+    fresh.push(currentTime);
+    failures.set(key, fresh);
+
+    if (fresh.length >= maxFailures) {
+      const oldest = fresh[0] ?? currentTime;
+      const retryAfterMs = Math.max(1000, oldest + windowMs - currentTime);
+      return {
+        allowed: false,
+        remaining: 0,
+        retryAfterSeconds: Math.ceil(retryAfterMs / 1000),
+      };
+    }
+
+    return {
+      allowed: true,
+      remaining: Math.max(0, maxFailures - fresh.length),
+      retryAfterSeconds: 0,
+    };
+  }
+
+  return {
+    isBlocked,
+    recordFailure,
+    clearKey: (key: string) => {
+      failures.delete(key);
+    },
+    reset: () => failures.clear(),
+    size: () => failures.size,
   };
 }

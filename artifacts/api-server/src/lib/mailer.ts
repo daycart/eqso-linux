@@ -100,6 +100,7 @@ export interface UserStatusEmailInput {
   callsign: string;
   email: string | null | undefined;
   status: "active" | "inactive";
+  reason?: string | null;
 }
 
 export function normalizeOptionalEmail(raw: unknown): { email: string | null; valid: boolean } {
@@ -547,7 +548,7 @@ export async function sendAdminTestEmail(
 }
 
 export function buildUserStatusEmailPayload(
-  input: { callsign: string; status: "active" | "inactive" },
+  input: { callsign: string; status: "active" | "inactive"; reason?: string | null },
   appUrl: string,
 ): { subject: string; text: string; html: string } {
   const safeCallsign = escapeHtml(input.callsign);
@@ -590,13 +591,31 @@ export function buildUserStatusEmailPayload(
     return { subject, text, html };
   }
 
+  const cleanReason =
+    typeof input.reason === "string"
+      ? input.reason.replace(/\s+/g, " ").trim().slice(0, 500)
+      : "";
   const subject = `[eqsoweb] Solicitud de registro rechazada (${input.callsign})`;
-  const text = [
+  const textLines = [
     `Hola ${input.callsign},`,
     "",
     "Tu solicitud de registro en eqsoweb no ha sido aprobada por el administrador.",
+  ];
+  if (cleanReason) {
+    textLines.push("", `Motivo indicado por el administrador: ${cleanReason}`);
+  }
+  textLines.push(
+    "",
     "Si crees que se trata de un error, ponte en contacto con el administrador del servidor.",
-  ].join("\n");
+  );
+  const text = textLines.join("\n");
+
+  const reasonHtmlBlock = cleanReason
+    ? `<div style="margin:0 0 16px;padding:12px 14px;background-color:#1f1625;border:1px solid #7f1d1d;border-radius:8px;">
+        <p style="margin:0 0 4px;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:#fca5a5;font-weight:700;">Motivo</p>
+        <p style="margin:0;font-size:13px;line-height:1.5;color:#f3efe6;">${escapeHtml(cleanReason)}</p>
+      </div>`
+    : "";
 
   const html = `<!doctype html>
 <html lang="es">
@@ -611,6 +630,7 @@ export function buildUserStatusEmailPayload(
       <p style="margin:0 0 16px;font-size:14px;line-height:1.5;color:#cbd5e1;">
         El administrador no ha aprobado tu solicitud de acceso a eqsoweb en este momento.
       </p>
+      ${reasonHtmlBlock}
       <p style="margin:0;font-size:13px;line-height:1.5;color:#94a3b8;">
         Si crees que se trata de un error, ponte en contacto con el administrador del servidor.
       </p>
@@ -674,7 +694,7 @@ export async function notifyUserStatusChange(
   try {
     transport = makeTransport(config);
     const payload = buildUserStatusEmailPayload(
-      { callsign: input.callsign, status: input.status },
+      { callsign: input.callsign, status: input.status, reason: input.reason },
       appUrl,
     );
     const info = await transport.sendMail({

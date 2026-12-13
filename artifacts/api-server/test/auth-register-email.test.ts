@@ -16,7 +16,7 @@ import {
   type MailerLogger,
   type MailTransportLike,
 } from "../src/lib/mailer";
-import { createSession } from "../src/lib/auth";
+import { createSession, hashPassword } from "../src/lib/auth";
 import {
   createAuthRouter,
   type AuthUserRecord,
@@ -27,7 +27,7 @@ import adminRouter, {
   type AdminLifecycleUser,
   type AdminUserLifecycleRepo,
 } from "../src/routes/admin";
-import { createIpRateLimiter } from "../src/lib/rate-limit";
+import { createFailureRateLimiter, createIpRateLimiter } from "../src/lib/rate-limit";
 
 function createMemoryLogger() {
   const entries: Array<{ level: "info" | "warn" | "error"; obj: Record<string, unknown>; msg: string }> = [];
@@ -119,7 +119,7 @@ test("getMailerConfigStatus reports missing variables clearly", () => {
     SMTP_HOST: "smtp.example.com",
     SMTP_PORT: "465",
     SMTP_USER: "alerts@example.com",
-    SMTP_PASS: "super-secret",
+    SMTP_PASS: "super-secret", // secret-scan:ignore (fixture sintético de prueba unitaria)
     MAIL_FROM: "eqsoweb <alerts@example.com>",
     ADMIN_NOTIFY_EMAIL: "admin@example.com, backup@example.com",
     APP_PUBLIC_URL: "https://app.eqsoweb.com/",
@@ -810,5 +810,377 @@ test("Email history records sent/failed/skipped attempts, redacts SMTP_PASS, bou
     server.closeAllConnections?.();
     await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
     clearEmailHistory();
+  }
+});
+
+test("POST /api/auth/login allows valid logins and blocks brute-force floods per IP with 429", async () => {
+  const { repo, users } = createInMemoryRepo(1);
+  const passwordHash = await hashPassword("secret");
+  users.push({
+    id: 1,
+    callsign: "30LOGIN1",
+    email: null,
+    passwordHash,
+    isRelay: false,
+    active: true,
+    status: "active",
+    role: "user",
+    isAdmin: false,
+    relayCallsign: null,
+  });
+
+  let lookupCount = 0;
+  const trackedRepo: AuthUserRepo = {
+    ...repo,
+    async findByCallsign(callsign: string) {
+      lookupCount += 1;
+      return repo.findByCallsign(callsign);
+    },
+  };
+
+  let currentTime = 1_700_000_000_000;
+  const windowMs = 60_000;
+  const warnLog = createMemoryLogger();
+  const loginRateLimiter = createIpRateLimiter({
+    windowMs,
+    maxRequests: 3,
+    now: () => currentTime,
+    logger: warnLog.logger,
+    message:
+      "Demasiados intentos de inicio de sesión desde esta dirección. Inténtalo de nuevo más tarde.",
+  });
+
+  const app = express();
+  app.set("trust proxy", 1);
+  app.use(express.json());
+  app.use(
+    "/api/auth",
+    createAuthRouter({
+      repo: trackedRepo,
+      loginRateLimiter,
+    }),
+  );
+
+  const server = http.createServer(app);
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  assert(address && typeof address === "object");
+  const baseUrl = `http://127.0.0.1:${address.port}`;
+
+  try {
+    // 1. Valid login succeeds
+    const valid = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Forwarded-For": "203.0.113.50",
+      },
+      body: JSON.stringify({ callsign: "30LOGIN1", password: "secret" }),
+    });
+    assert.equal(valid.status, 200);
+    const validBody = (await valid.json()) as { token?: string; callsign?: string };
+    assert.ok(validBody.token);
+    assert.equal(validBody.callsign, "30LOGIN1");
+
+    // 2. Two bad attempts still get 401 (total 3 hits = maxRequests)
+    for (let i = 0; i < 2; i += 1) {
+      const bad = await fetch(`${baseUrl}/api/auth/login`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Forwarded-For": "203.0.113.50",
+        },
+        body: JSON.stringify({ callsign: "30LOGIN1", password: "wrong" }),
+      });
+      assert.equal(bad.status, 401);
+    }
+
+    const lookupsBeforeBlock = lookupCount;
+
+    // 3. 4th attempt from same IP is blocked with 429 BEFORE hitting DB/scrypt
+    const blocked = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Forwarded-For": "203.0.113.50",
+      },
+      body: JSON.stringify({ callsign: "30LOGIN1", password: "secret" }),
+    });
+    assert.equal(blocked.status, 429);
+    const retryAfter = Number(blocked.headers.get("retry-after"));
+    assert.ok(Number.isFinite(retryAfter) && retryAfter > 0);
+    const blockedBody = (await blocked.json()) as { error: string; retryAfterSeconds: number };
+    assert.match(blockedBody.error, /demasiados intentos de inicio de sesi/i);
+    assert.equal(lookupCount, lookupsBeforeBlock, "rate-limited login must not query DB");
+
+    // 4. Different IP is unaffected and succeeds
+    const otherIp = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Forwarded-For": "203.0.113.60",
+      },
+      body: JSON.stringify({ callsign: "30LOGIN1", password: "secret" }),
+    });
+    assert.equal(otherIp.status, 200);
+
+    // 5. After window expires, 203.0.113.50 can log in again
+    currentTime += windowMs + 1000;
+    const recovered = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Forwarded-For": "203.0.113.50",
+      },
+      body: JSON.stringify({ callsign: "30LOGIN1", password: "secret" }),
+    });
+    assert.equal(recovered.status, 200);
+  } finally {
+    server.closeAllConnections?.();
+    await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
+  }
+});
+
+test("POST /api/auth/login blocks distributed brute-force per callsign across distinct IPs and resets on valid login", async () => {
+  const { repo, users } = createInMemoryRepo(1);
+  const passwordHash = await hashPassword("secret");
+  users.push(
+    {
+      id: 1,
+      callsign: "30DIST1",
+      email: null,
+      passwordHash,
+      isRelay: false,
+      active: true,
+      status: "active",
+      role: "admin",
+      isAdmin: true,
+      relayCallsign: null,
+    },
+    {
+      id: 2,
+      callsign: "30DIST2",
+      email: null,
+      passwordHash,
+      isRelay: false,
+      active: true,
+      status: "active",
+      role: "user",
+      isAdmin: false,
+      relayCallsign: null,
+    },
+  );
+
+  let lookupCount = 0;
+  const trackedRepo: AuthUserRepo = {
+    ...repo,
+    async findByCallsign(callsign: string) {
+      lookupCount += 1;
+      return repo.findByCallsign(callsign);
+    },
+  };
+
+  let currentTime = 1_700_000_000_000;
+  const windowMs = 60_000;
+  const warnLog = createMemoryLogger();
+  const loginCallsignLimiter = createFailureRateLimiter({
+    windowMs,
+    maxFailures: 3,
+    now: () => currentTime,
+  });
+
+  const app = express();
+  app.set("trust proxy", 1);
+  app.use(express.json());
+  app.use(
+    "/api/auth",
+    createAuthRouter({
+      repo: trackedRepo,
+      logger: warnLog.logger,
+      loginRateLimiter: createIpRateLimiter({
+        windowMs,
+        maxRequests: 50,
+        now: () => currentTime,
+      }),
+      loginCallsignLimiter,
+    }),
+  );
+
+  const server = http.createServer(app);
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  assert(address && typeof address === "object");
+  const baseUrl = `http://127.0.0.1:${address.port}`;
+
+  try {
+    // 1. Two failed attempts from distinct IPs, followed by a valid login -> counter must reset
+    for (const ip of ["203.0.113.101", "203.0.113.102"]) {
+      const r = await fetch(`${baseUrl}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Forwarded-For": ip },
+        body: JSON.stringify({ callsign: "30DIST1", password: "wrong" }),
+      });
+      assert.equal(r.status, 401);
+    }
+
+    const validReset = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Forwarded-For": "203.0.113.103" },
+      body: JSON.stringify({ callsign: "30DIST1", password: "secret" }),
+    });
+    assert.equal(validReset.status, 200);
+
+    // 2. Three new failed attempts from 3 DIFFERENT IPs reach maxFailures (3)
+    for (const ip of ["203.0.113.111", "203.0.113.112", "203.0.113.113"]) {
+      const r = await fetch(`${baseUrl}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Forwarded-For": ip },
+        body: JSON.stringify({ callsign: "30DIST1", password: "wrong" }),
+      });
+      assert.equal(r.status, 401);
+    }
+
+    const lookupsBeforeBlock = lookupCount;
+
+    // 3. 4th attempt from a brand-new IP is blocked with 429 BEFORE DB lookup
+    const blocked = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Forwarded-For": "203.0.113.114" },
+      body: JSON.stringify({ callsign: "30DIST1", password: "secret" }),
+    });
+    assert.equal(blocked.status, 429);
+    const retryAfter = Number(blocked.headers.get("retry-after"));
+    assert.ok(Number.isFinite(retryAfter) && retryAfter > 0);
+    const blockedBody = (await blocked.json()) as { error: string; retryAfterSeconds: number };
+    assert.match(blockedBody.error, /demasiados intentos fallidos para este indicativo/i);
+    assert.equal(lookupCount, lookupsBeforeBlock, "callsign-blocked login must not query DB");
+
+    // 4. Another callsign is unaffected
+    const otherUser = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Forwarded-For": "203.0.113.115" },
+      body: JSON.stringify({ callsign: "30DIST2", password: "secret" }),
+    });
+    assert.equal(otherUser.status, 200);
+
+    // 5. After sliding window expires, 30DIST1 can log in again
+    currentTime += windowMs + 1000;
+    const recovered = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Forwarded-For": "203.0.113.116" },
+      body: JSON.stringify({ callsign: "30DIST1", password: "secret" }),
+    });
+    assert.equal(recovered.status, 200);
+  } finally {
+    server.closeAllConnections?.();
+    await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
+  }
+});
+
+test("PATCH /api/admin/users/:id/email updates/clears/validates email and rejection forwards optional reason to email payload", async () => {
+  const withReason = buildUserStatusEmailPayload(
+    { callsign: "30REJ1", status: "inactive", reason: "Indicativo <no autorizado> en ASORAPA" },
+    "https://app.eqsoweb.com",
+  );
+  assert.match(withReason.text, /Motivo indicado por el administrador: Indicativo <no autorizado> en ASORAPA/);
+  assert.match(withReason.html, /Indicativo &lt;no autorizado&gt; en ASORAPA/);
+
+  const withoutReason = buildUserStatusEmailPayload(
+    { callsign: "30REJ1", status: "inactive", reason: "   " },
+    "https://app.eqsoweb.com",
+  );
+  assert.equal(withoutReason.text.includes("Motivo indicado"), false);
+  assert.equal(withoutReason.html.includes("Motivo"), false);
+
+  const users: AdminLifecycleUser[] = [
+    { id: 1, callsign: "30OLD1", email: null, status: "active" },
+    { id: 2, callsign: "30PEND2", email: "pend2@example.com", status: "pending" },
+  ];
+  const notifications: Array<{ callsign: string; email: string | null | undefined; status: string; reason?: string | null }> = [];
+
+  const repo: AdminUserLifecycleRepo = {
+    async findById(id) {
+      return users.find((u) => u.id === id) ?? null;
+    },
+    async updateStatus(id, status) {
+      const u = users.find((x) => x.id === id);
+      if (u) u.status = status;
+    },
+    async updateEmail(id, email) {
+      const u = users.find((x) => x.id === id);
+      if (u) u.email = email;
+    },
+    async deleteById(id) {
+      const idx = users.findIndex((x) => x.id === id);
+      if (idx !== -1) users.splice(idx, 1);
+    },
+  };
+
+  const app = express();
+  app.use(express.json());
+  app.use(
+    "/api/admin",
+    createAdminUserLifecycleRouter({
+      repo,
+      notifyUser: async (input) => {
+        notifications.push(input);
+        return { sent: true };
+      },
+    }),
+  );
+
+  const server = http.createServer(app);
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  assert(address && typeof address === "object");
+  const baseUrl = `http://127.0.0.1:${address.port}`;
+
+  try {
+    const setEmail = await fetch(`${baseUrl}/api/admin/users/1/email`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "  Socio@Example.COM " }),
+    });
+    assert.equal(setEmail.status, 200);
+    assert.deepEqual(await setEmail.json(), { id: 1, email: "socio@example.com" });
+    assert.equal(users[0].email, "socio@example.com");
+
+    const badEmail = await fetch(`${baseUrl}/api/admin/users/1/email`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "no-es-un-email" }),
+    });
+    assert.equal(badEmail.status, 400);
+
+    const clearEmail = await fetch(`${baseUrl}/api/admin/users/1/email`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "" }),
+    });
+    assert.equal(clearEmail.status, 200);
+    assert.deepEqual(await clearEmail.json(), { id: 1, email: null });
+    assert.equal(users[0].email, null);
+
+    const missing = await fetch(`${baseUrl}/api/admin/users/999/email`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "ok@example.com" }),
+    });
+    assert.equal(missing.status, 404);
+
+    const rej = await fetch(`${baseUrl}/api/admin/users/2/status`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "inactive", reason: "  Falta licencia CB27  " }),
+    });
+    assert.equal(rej.status, 200);
+    await new Promise((r) => setTimeout(r, 25));
+    assert.equal(notifications.length, 1);
+    assert.equal(notifications[0].callsign, "30PEND2");
+    assert.equal(notifications[0].status, "inactive");
+    assert.equal(notifications[0].reason, "Falta licencia CB27");
+  } finally {
+    server.closeAllConnections?.();
+    await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
   }
 });

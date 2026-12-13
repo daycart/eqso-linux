@@ -4,7 +4,11 @@
   "license": "MIT",
   "scripts": {
     "preinstall": "node scripts/preinstall.mjs",
+    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
     "build": "pnpm run typecheck && pnpm -r --if-present run build",
+    "check:secrets": "node scripts/secret-scan.mjs",
+    "check:secrets:staged": "node scripts/secret-scan.mjs --staged",
+    "test:secrets": "node --test scripts/secret-scan.test.mjs",
     "typecheck:libs": "tsc --build",
     "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck"
   },

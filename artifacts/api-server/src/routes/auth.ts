@@ -9,10 +9,19 @@ import {
   type MailSendResult,
   type NewUserRegistrationEmailInput,
 } from "../lib/mailer";
-import { createIpRateLimiter, type IpRateLimiter } from "../lib/rate-limit";
+import {
+  createFailureRateLimiter,
+  createIpRateLimiter,
+  type FailureRateLimiter,
+  type IpRateLimiter,
+} from "../lib/rate-limit";
 
 const DEFAULT_REGISTER_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 const DEFAULT_REGISTER_MAX_REQUESTS = 5;
+const DEFAULT_LOGIN_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+const DEFAULT_LOGIN_MAX_REQUESTS = 10;
+const DEFAULT_LOGIN_CALLSIGN_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+const DEFAULT_LOGIN_CALLSIGN_MAX_FAILURES = 5;
 
 function parsePositiveInt(raw: string | undefined, fallback: number): number {
   if (!raw) return fallback;
@@ -75,8 +84,13 @@ const defaultUserRepo: AuthUserRepo = {
 export interface AuthRouterDeps {
   repo?: AuthUserRepo;
   notifyAdmin?: (input: NewUserRegistrationEmailInput) => Promise<MailSendResult>;
-  logger?: { error: (obj: Record<string, unknown>, msg: string) => void };
+  logger?: {
+    warn?: (obj: Record<string, unknown>, msg: string) => void;
+    error: (obj: Record<string, unknown>, msg: string) => void;
+  };
   registerRateLimiter?: IpRateLimiter;
+  loginRateLimiter?: IpRateLimiter;
+  loginCallsignLimiter?: FailureRateLimiter;
 }
 
 export function createAuthRouter(deps: AuthRouterDeps = {}): Router {
@@ -93,6 +107,32 @@ export function createAuthRouter(deps: AuthRouterDeps = {}): Router {
       maxRequests: parsePositiveInt(
         process.env.REGISTER_RATE_LIMIT_MAX,
         DEFAULT_REGISTER_MAX_REQUESTS,
+      ),
+    });
+  const loginRateLimiter =
+    deps.loginRateLimiter ??
+    createIpRateLimiter({
+      windowMs: parsePositiveInt(
+        process.env.LOGIN_RATE_LIMIT_WINDOW_MS,
+        DEFAULT_LOGIN_WINDOW_MS,
+      ),
+      maxRequests: parsePositiveInt(
+        process.env.LOGIN_RATE_LIMIT_MAX,
+        DEFAULT_LOGIN_MAX_REQUESTS,
+      ),
+      message:
+        "Demasiados intentos de inicio de sesión desde esta dirección. Inténtalo de nuevo más tarde.",
+    });
+  const loginCallsignLimiter =
+    deps.loginCallsignLimiter ??
+    createFailureRateLimiter({
+      windowMs: parsePositiveInt(
+        process.env.LOGIN_CALLSIGN_WINDOW_MS,
+        DEFAULT_LOGIN_CALLSIGN_WINDOW_MS,
+      ),
+      maxFailures: parsePositiveInt(
+        process.env.LOGIN_CALLSIGN_MAX_FAILURES,
+        DEFAULT_LOGIN_CALLSIGN_MAX_FAILURES,
       ),
     });
   const router = Router();
@@ -185,7 +225,7 @@ export function createAuthRouter(deps: AuthRouterDeps = {}): Router {
   });
 
   // POST /api/auth/login
-  router.post("/login", async (req, res) => {
+  router.post("/login", loginRateLimiter.middleware, async (req, res) => {
     try {
       const { callsign, password } = req.body as { callsign: string; password: string };
 
@@ -195,18 +235,37 @@ export function createAuthRouter(deps: AuthRouterDeps = {}): Router {
       }
 
       const upper = callsign.trim().toUpperCase();
+      const callsignLimit = loginCallsignLimiter.isBlocked(upper);
+      if (!callsignLimit.allowed) {
+        res.setHeader("Retry-After", String(callsignLimit.retryAfterSeconds));
+        log.warn?.(
+          { callsign: upper, retryAfterSeconds: callsignLimit.retryAfterSeconds },
+          "Inicio de sesión bloqueado temporalmente por intentos fallidos repetidos para el indicativo",
+        );
+        res.status(429).json({
+          error:
+            "Demasiados intentos fallidos para este indicativo. Inténtalo de nuevo más tarde.",
+          retryAfterSeconds: callsignLimit.retryAfterSeconds,
+        });
+        return;
+      }
+
       const user = await repo.findByCallsign(upper);
 
       if (!user) {
+        loginCallsignLimiter.recordFailure(upper);
         res.status(401).json({ error: "Indicativo o contraseña incorrectos" });
         return;
       }
 
       const ok = await verifyPassword(password, user.passwordHash);
       if (!ok) {
+        loginCallsignLimiter.recordFailure(upper);
         res.status(401).json({ error: "Indicativo o contraseña incorrectos" });
         return;
       }
+
+      loginCallsignLimiter.clearKey(upper);
 
       if (user.status === "pending") {
         res.status(403).json({ error: "Registro pendiente de aprobación por el administrador." });

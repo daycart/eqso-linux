@@ -8,6 +8,7 @@ import { logger } from "../lib/logger";
 import {
   getEmailHistory,
   getMailerConfigStatus,
+  normalizeOptionalEmail,
   notifyUserStatusChange,
   sendAdminTestEmail,
   type MailSendResult,
@@ -25,6 +26,7 @@ export interface AdminLifecycleUser {
 export interface AdminUserLifecycleRepo {
   findById: (id: number) => Promise<AdminLifecycleUser | null>;
   updateStatus: (id: number, status: "active" | "inactive" | "pending") => Promise<void>;
+  updateEmail?: (id: number, email: string | null) => Promise<void>;
   deleteById: (id: number) => Promise<void>;
 }
 
@@ -48,6 +50,12 @@ const defaultAdminUserLifecycleRepo: AdminUserLifecycleRepo = {
       .set({ status, active: status === "active" })
       .where(eq(usersTable.id, id));
   },
+  async updateEmail(id: number, email: string | null) {
+    await db
+      .update(usersTable)
+      .set({ email })
+      .where(eq(usersTable.id, id));
+  },
   async deleteById(id: number) {
     await db.delete(usersTable).where(eq(usersTable.id, id));
   },
@@ -68,6 +76,7 @@ export function createAdminUserLifecycleRouter(deps: AdminUserLifecycleDeps = {}
   function triggerPendingDecisionEmail(
     user: AdminLifecycleUser,
     nextStatus: "active" | "inactive",
+    reason?: string | null,
   ) {
     if (user.status !== "pending" || !user.email) return;
     void Promise.resolve()
@@ -76,6 +85,7 @@ export function createAdminUserLifecycleRouter(deps: AdminUserLifecycleDeps = {}
           callsign: user.callsign,
           email: user.email,
           status: nextStatus,
+          ...(nextStatus === "inactive" && reason ? { reason } : {}),
         }),
       )
       .catch((err) => {
@@ -90,12 +100,17 @@ export function createAdminUserLifecycleRouter(deps: AdminUserLifecycleDeps = {}
   subRouter.patch("/users/:id/status", async (req, res) => {
     try {
       const id = Number(req.params.id);
-      const { status } = req.body as { status: string };
+      const { status, reason } = req.body as { status: string; reason?: string };
 
       if (!["active", "inactive", "pending"].includes(status)) {
         res.status(400).json({ error: "Estado inválido (active | inactive | pending)" });
         return;
       }
+
+      const cleanReason =
+        typeof reason === "string"
+          ? reason.replace(/\s+/g, " ").trim().slice(0, 500) || null
+          : null;
 
       const user = await repo.findById(id);
       if (!user) {
@@ -107,10 +122,36 @@ export function createAdminUserLifecycleRouter(deps: AdminUserLifecycleDeps = {}
       await repo.updateStatus(id, status as "active" | "inactive" | "pending");
 
       if (status === "active" || status === "inactive") {
-        triggerPendingDecisionEmail(userBeforeUpdate, status);
+        triggerPendingDecisionEmail(userBeforeUpdate, status, cleanReason);
       }
 
       res.json({ id, status });
+    } catch {
+      res.status(500).json({ error: "Error interno del servidor" });
+    }
+  });
+
+  // PATCH /api/admin/users/:id/email — update or clear user email
+  subRouter.patch("/users/:id/email", async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const { email } = req.body as { email?: string | null };
+      const normalized = normalizeOptionalEmail(email);
+      if (!normalized.valid) {
+        res.status(400).json({ error: "El correo electrónico no tiene un formato válido" });
+        return;
+      }
+
+      const user = await repo.findById(id);
+      if (!user) {
+        res.status(404).json({ error: "Usuario no encontrado" });
+        return;
+      }
+
+      if (repo.updateEmail) {
+        await repo.updateEmail(id, normalized.email);
+      }
+      res.json({ id, email: normalized.email });
     } catch {
       res.status(500).json({ error: "Error interno del servidor" });
     }

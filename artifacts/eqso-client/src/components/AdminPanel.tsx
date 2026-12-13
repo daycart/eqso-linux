@@ -104,6 +104,11 @@ export function AdminPanel({ token, initialFilter = "all", onClose }: AdminPanel
   const [showEmailHistory, setShowEmailHistory] = useState(false);
   const [testingEmail, setTestingEmail] = useState(false);
   const [emailFeedback, setEmailFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [editingEmailId, setEditingEmailId] = useState<number | null>(null);
+  const [emailDraft, setEmailDraft] = useState("");
+  const [emailDraftError, setEmailDraftError] = useState<string | null>(null);
+  const [rejectingId, setRejectingId] = useState<number | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
   const [resetId, setResetId] = useState<number | null>(null);
   const [resetPw, setResetPw] = useState("");
   const [resetError, setResetError] = useState<string | null>(null);
@@ -196,18 +201,51 @@ export function AdminPanel({ token, initialFilter = "all", onClose }: AdminPanel
     loadEmailHistory();
   }, [load, loadEmailStatus, loadEmailHistory]);
 
-  async function setStatus(id: number, status: string) {
+  async function setStatus(id: number, status: string, reason?: string) {
     setActionId(id);
     try {
+      const payload: { status: string; reason?: string } = { status };
+      if (reason && reason.trim()) {
+        payload.reason = reason.trim();
+      }
       const res = await fetch(`${getApiBase()}/api/admin/users/${id}/status`, {
         method: "PATCH",
         headers: authHeaders(token),
-        body: JSON.stringify({ status }),
+        body: JSON.stringify(payload),
       });
       if (!res.ok) throw new Error((await res.json()).error ?? "Error");
+      if (rejectingId === id) {
+        setRejectingId(null);
+        setRejectReason("");
+      }
       await load();
+      await loadEmailHistory();
     } catch (e: unknown) {
       alert(e instanceof Error ? e.message : "Error");
+    } finally {
+      setActionId(null);
+    }
+  }
+
+  async function saveEmail(id: number) {
+    setActionId(id);
+    setEmailDraftError(null);
+    try {
+      const res = await fetch(`${getApiBase()}/api/admin/users/${id}/email`, {
+        method: "PATCH",
+        headers: authHeaders(token),
+        body: JSON.stringify({ email: emailDraft.trim() || null }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setEmailDraftError(data.error ?? "No se pudo guardar el correo");
+        return;
+      }
+      setEditingEmailId(null);
+      setEmailDraft("");
+      await load();
+    } catch {
+      setEmailDraftError("Error de red al guardar el correo");
     } finally {
       setActionId(null);
     }
@@ -910,11 +948,63 @@ export function AdminPanel({ token, initialFilter = "all", onClose }: AdminPanel
                         </span>
                       )}
                     </div>
-                    <div className="flex gap-4 mt-1.5 text-[11px] text-gray-600 flex-wrap">
+                    <div className="flex gap-4 mt-1.5 text-[11px] text-gray-600 flex-wrap items-center">
                       <span>Alta: {fmtDate(u.createdAt)}</span>
                       <span>Ultimo acceso: {fmtDate(u.lastLogin)}</span>
-                      {u.email && (
-                        <span className="text-gray-400">Email: <span className="text-gray-300">{u.email}</span></span>
+                      {editingEmailId === u.id ? (
+                        <span className="flex items-center gap-1.5 flex-wrap">
+                          <input
+                            type="email"
+                            value={emailDraft}
+                            onChange={(e) => {
+                              setEmailDraft(e.target.value);
+                              setEmailDraftError(null);
+                            }}
+                            placeholder="usuario@ejemplo.com"
+                            className="bg-gray-950 border border-gray-700 rounded px-2 py-0.5 text-xs text-gray-100 w-48 focus:outline-none focus:border-orange-500"
+                          />
+                          <button
+                            onClick={() => saveEmail(u.id)}
+                            disabled={actionId === u.id}
+                            className="bg-orange-600 hover:bg-orange-500 text-white text-[11px] px-2 py-0.5 rounded disabled:opacity-50"
+                          >
+                            Guardar
+                          </button>
+                          <button
+                            onClick={() => {
+                              setEditingEmailId(null);
+                              setEmailDraft("");
+                              setEmailDraftError(null);
+                            }}
+                            className="text-gray-400 hover:text-gray-200 text-[11px] px-1.5 py-0.5"
+                          >
+                            Cancelar
+                          </button>
+                          {emailDraftError && (
+                            <span className="text-red-400 text-[11px]">{emailDraftError}</span>
+                          )}
+                        </span>
+                      ) : (
+                        <span className="text-gray-400 flex items-center gap-1.5">
+                          <span>
+                            Email:{" "}
+                            {u.email ? (
+                              <span className="text-gray-300">{u.email}</span>
+                            ) : (
+                              <span className="text-gray-500 italic">sin correo</span>
+                            )}
+                          </span>
+                          <button
+                            onClick={() => {
+                              setEditingEmailId(u.id);
+                              setEmailDraft(u.email ?? "");
+                              setEmailDraftError(null);
+                            }}
+                            className="text-orange-400 hover:text-orange-300 underline"
+                          >
+                            {u.email ? "Editar" : "Añadir"}
+                          </button>
+                        </span>
                       )}
                       {u.role === "relay_operator" && u.relayCallsign && (
                         <span className="text-orange-700">Relay: <span className="font-mono text-orange-600">{u.relayCallsign}</span></span>
@@ -938,8 +1028,12 @@ export function AdminPanel({ token, initialFilter = "all", onClose }: AdminPanel
                         </button>
                         <button
                           onClick={() => {
-                            if (confirm(`Rechazar la solicitud de "${u.callsign}"?`)) {
-                              setStatus(u.id, "inactive");
+                            if (rejectingId === u.id) {
+                              setRejectingId(null);
+                              setRejectReason("");
+                            } else {
+                              setRejectingId(u.id);
+                              setRejectReason("");
                             }
                           }}
                           disabled={actionId === u.id}
@@ -1042,6 +1136,37 @@ export function AdminPanel({ token, initialFilter = "all", onClose }: AdminPanel
                     </button>
                   </div>
                 </div>
+
+                {/* Inline rejection with optional reason */}
+                {rejectingId === u.id && u.status === "pending" && (
+                  <div className="mt-3 pt-3 border-t border-red-900/60 flex items-center gap-2 flex-wrap">
+                    <input
+                      type="text"
+                      value={rejectReason}
+                      onChange={(e) => setRejectReason(e.target.value)}
+                      maxLength={500}
+                      placeholder="Motivo opcional del rechazo (se incluirá en el correo al usuario)"
+                      className="flex-1 min-w-[220px] bg-gray-950 border border-red-900/70 rounded-lg px-3 py-1.5 text-xs text-gray-100
+                                 placeholder:text-gray-500 focus:outline-none focus:border-red-500"
+                    />
+                    <button
+                      onClick={() => setStatus(u.id, "inactive", rejectReason)}
+                      disabled={actionId === u.id}
+                      className="bg-red-800 hover:bg-red-700 text-white text-xs font-medium px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+                    >
+                      Confirmar rechazo
+                    </button>
+                    <button
+                      onClick={() => {
+                        setRejectingId(null);
+                        setRejectReason("");
+                      }}
+                      className="text-xs text-gray-400 hover:text-gray-200 px-2 py-1.5"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                )}
 
                 {/* Password reset inline */}
                 {resetId === u.id && (
