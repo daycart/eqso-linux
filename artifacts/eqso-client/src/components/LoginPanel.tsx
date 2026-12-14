@@ -1,7 +1,36 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getApiBase } from "../lib/homeServer";
 
 export { getApiBase } from "../lib/homeServer";
+
+function parseRetryAfterSeconds(
+  res: Response,
+  data: { retryAfterSeconds?: unknown },
+): number | null {
+  if (
+    typeof data.retryAfterSeconds === "number" &&
+    Number.isFinite(data.retryAfterSeconds) &&
+    data.retryAfterSeconds > 0
+  ) {
+    return Math.ceil(data.retryAfterSeconds);
+  }
+  const header = res.headers.get("Retry-After");
+  if (header) {
+    const parsed = Number.parseInt(header.trim(), 10);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      return parsed;
+    }
+  }
+  return null;
+}
+
+function formatCountdown(totalSeconds: number): string {
+  const secs = Math.max(0, Math.ceil(totalSeconds));
+  if (secs < 60) return `${secs} s`;
+  const mins = Math.floor(secs / 60);
+  const rem = secs % 60;
+  return rem === 0 ? `${mins} min` : `${mins} min ${rem} s`;
+}
 
 export interface AuthSession {
   token: string;
@@ -28,9 +57,19 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendingMsg, setPendingMsg] = useState<string | null>(null);
+  const [retryAfterSec, setRetryAfterSec] = useState(0);
+
+  useEffect(() => {
+    if (retryAfterSec <= 0) return;
+    const timer = window.setInterval(() => {
+      setRetryAfterSec((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [retryAfterSec > 0]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (retryAfterSec > 0) return;
     setError(null);
     setPendingMsg(null);
 
@@ -63,6 +102,14 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
       // Registration approved → pending
       if (res.status === 202 && data.pending) {
         setPendingMsg(data.message ?? "Registro pendiente de aprobacion por el administrador.");
+        setLoading(false);
+        return;
+      }
+
+      if (res.status === 429) {
+        const waitSec = parseRetryAfterSeconds(res, data) ?? 60;
+        setRetryAfterSec(waitSec);
+        setError(data.error ?? "Demasiados intentos. Inténtalo de nuevo más tarde.");
         setLoading(false);
         return;
       }
@@ -109,7 +156,7 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
           <div className="flex mb-6 rounded-lg overflow-hidden border border-gray-700 p-0.5 bg-gray-950/60">
             <button
               type="button"
-              onClick={() => { setMode("login"); setError(null); setPendingMsg(null); }}
+              onClick={() => { setMode("login"); setError(null); setPendingMsg(null); setRetryAfterSec(0); }}
               className={`flex-1 py-2 text-sm font-semibold rounded-md transition-colors ${
                 mode === "login"
                   ? "bg-primary text-primary-foreground"
@@ -120,7 +167,7 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
             </button>
             <button
               type="button"
-              onClick={() => { setMode("register"); setError(null); setPendingMsg(null); }}
+              onClick={() => { setMode("register"); setError(null); setPendingMsg(null); setRetryAfterSec(0); }}
               className={`flex-1 py-2 text-sm font-semibold rounded-md transition-colors ${
                 mode === "register"
                   ? "bg-primary text-primary-foreground"
@@ -265,22 +312,29 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
               )}
 
               {error && (
-                <div className="rounded-lg bg-red-950 border border-red-800 px-3 py-2.5">
+                <div className="rounded-lg bg-red-950 border border-red-800 px-3 py-2.5 space-y-1">
                   <p className="text-sm text-red-300">{error}</p>
+                  {retryAfterSec > 0 && (
+                    <p className="text-xs font-mono text-amber-300">
+                      Podrás volver a intentarlo en {formatCountdown(retryAfterSec)}.
+                    </p>
+                  )}
                 </div>
               )}
 
               <button
                 type="submit"
-                disabled={loading}
-                className="w-full bg-primary hover:brightness-110 disabled:bg-gray-700 disabled:text-gray-500
+                disabled={loading || retryAfterSec > 0}
+                className="w-full bg-primary hover:brightness-110 disabled:bg-gray-700 disabled:text-gray-400 disabled:cursor-not-allowed
                            text-primary-foreground font-semibold py-2.5 rounded-lg text-sm transition-all mt-2"
               >
                 {loading
                   ? "Procesando..."
-                  : mode === "login"
-                    ? "Entrar"
-                    : "Solicitar acceso"}
+                  : retryAfterSec > 0
+                    ? `Espera ${formatCountdown(retryAfterSec)}`
+                    : mode === "login"
+                      ? "Entrar"
+                      : "Solicitar acceso"}
               </button>
             </form>
           )}
