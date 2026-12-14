@@ -237,7 +237,7 @@ export function RelaysPanel({ token }: RelaysPanelProps) {
         </div>
         <button
           onClick={openCreate}
-          className="bg-green-700 hover:bg-green-600 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors shrink-0"
+          className="bg-primary hover:brightness-110 text-primary-foreground text-sm font-medium px-4 py-2 rounded-lg transition-colors shrink-0"
         >
           + Nuevo enlace
         </button>
@@ -261,7 +261,7 @@ export function RelaysPanel({ token }: RelaysPanelProps) {
             <div>
               <label className="block text-xs text-gray-400 mb-1">Nombre del enlace</label>
               <input
-                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-green-600"
+                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-primary"
                 placeholder="ej. ASORAPA principal"
                 value={form.label}
                 onChange={e => setForm(f => ({ ...f, label: e.target.value }))}
@@ -270,7 +270,7 @@ export function RelaysPanel({ token }: RelaysPanelProps) {
             <div>
               <label className="block text-xs text-gray-400 mb-1">Indicativo</label>
               <input
-                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-green-600 uppercase"
+                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-primary uppercase"
                 placeholder="ej. IN70WN"
                 value={form.callsign}
                 onChange={e => setForm(f => ({ ...f, callsign: e.target.value.toUpperCase() }))}
@@ -279,7 +279,7 @@ export function RelaysPanel({ token }: RelaysPanelProps) {
             <div>
               <label className="block text-xs text-gray-400 mb-1">Servidor remoto</label>
               <input
-                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-green-600"
+                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-primary"
                 placeholder="ej. 193.152.83.229"
                 value={form.server}
                 onChange={e => setForm(f => ({ ...f, server: e.target.value }))}
@@ -289,7 +289,7 @@ export function RelaysPanel({ token }: RelaysPanelProps) {
               <label className="block text-xs text-gray-400 mb-1">Puerto</label>
               <input
                 type="number"
-                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-green-600"
+                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-primary"
                 placeholder="2171"
                 value={form.port}
                 onChange={e => setForm(f => ({ ...f, port: e.target.value }))}
@@ -298,7 +298,7 @@ export function RelaysPanel({ token }: RelaysPanelProps) {
             <div>
               <label className="block text-xs text-gray-400 mb-1">Sala local</label>
               <input
-                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-green-600 uppercase"
+                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-primary uppercase"
                 placeholder="CB"
                 value={form.localRoom}
                 onChange={e => setForm(f => ({ ...f, localRoom: e.target.value.toUpperCase() }))}
@@ -307,7 +307,7 @@ export function RelaysPanel({ token }: RelaysPanelProps) {
             <div>
               <label className="block text-xs text-gray-400 mb-1">Sala remota</label>
               <input
-                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-green-600 uppercase"
+                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-primary uppercase"
                 placeholder="CB"
                 value={form.remoteRoom}
                 onChange={e => setForm(f => ({ ...f, remoteRoom: e.target.value.toUpperCase() }))}
@@ -317,7 +317,7 @@ export function RelaysPanel({ token }: RelaysPanelProps) {
               <label className="block text-xs text-gray-400 mb-1">Contrasena del servidor remoto (opcional)</label>
               <input
                 type="password"
-                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-green-600"
+                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-primary"
                 placeholder="Dejar vacio si no hay contrasena"
                 value={form.password}
                 onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
@@ -330,7 +330,7 @@ export function RelaysPanel({ token }: RelaysPanelProps) {
               type="checkbox"
               checked={form.enabled}
               onChange={e => setForm(f => ({ ...f, enabled: e.target.checked }))}
-              className="w-4 h-4 rounded accent-green-500"
+              className="w-4 h-4 rounded accent-primary"
             />
             <span className="text-sm text-gray-300">Activar enlace al guardar</span>
           </label>
@@ -343,7 +343,7 @@ export function RelaysPanel({ token }: RelaysPanelProps) {
             <button
               type="submit"
               disabled={saving}
-              className="bg-green-700 hover:bg-green-600 disabled:opacity-50 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+              className="bg-primary hover:brightness-110 disabled:opacity-50 text-primary-foreground text-sm font-medium px-4 py-2 rounded-lg transition-colors"
             >
               {saving ? "Guardando..." : editId != null ? "Guardar cambios" : "Crear enlace"}
             </button>

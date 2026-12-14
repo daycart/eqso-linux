@@ -65,12 +65,18 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 
-  /* eqsoweb midnight-navy surfaces across all panels */
-  --color-gray-950: hsl(222 47% 8%);
-  --color-gray-900: hsl(222 47% 11%);
-  --color-gray-800: hsl(222 36% 18%);
-  --color-gray-700: hsl(222 28% 26%);
-  --color-gray-100: hsl(40 38% 93%);
+  /* eQSOweb plum-and-lime surfaces */
+  --color-gray-950: hsl(259 27% 10%);
+  --color-gray-900: hsl(259 27% 14%);
+  --color-gray-800: hsl(259 20% 22%);
+  --color-gray-700: hsl(259 15% 30%);
+  --color-gray-600: hsl(261 15% 56%);
+  --color-gray-500: hsl(261 13% 63%);
+  --color-gray-400: hsl(41 18% 73%);
+  --color-gray-300: hsl(41 24% 82%);
+  --color-gray-200: hsl(41 32% 88%);
+  --color-gray-100: hsl(41 42% 91%);
+  --color-gray-50: hsl(41 50% 96%);
 }
 
 :root {
@@ -80,40 +86,40 @@
   --elevate-1: rgba(0,0,0,.03);
   --elevate-2: rgba(0,0,0,.08);
 
-  /* eqsoweb dark console theme — midnight navy + CB amber/orange */
-  --background: 222 47% 8%;
-  --foreground: 40 38% 93%;
-  --border: 222 30% 22%;
-  --card: 222 47% 11%;
-  --card-foreground: 40 38% 93%;
-  --card-border: 222 30% 20%;
-  --sidebar: 222 47% 11%;
-  --sidebar-foreground: 40 38% 93%;
-  --sidebar-border: 222 30% 20%;
-  --sidebar-primary: 28 92% 50%;
-  --sidebar-primary-foreground: 222 47% 11%;
-  --sidebar-accent: 222 36% 18%;
-  --sidebar-accent-foreground: 40 38% 93%;
-  --sidebar-ring: 32 95% 52%;
-  --popover: 222 47% 11%;
-  --popover-foreground: 40 38% 93%;
-  --popover-border: 222 30% 22%;
-  --primary: 28 92% 50%;
-  --primary-foreground: 222 47% 11%;
-  --secondary: 222 36% 18%;
-  --secondary-foreground: 40 38% 90%;
-  --muted: 222 40% 15%;
-  --muted-foreground: 220 20% 64%;
-  --accent: 28 85% 22%;
-  --accent-foreground: 32 95% 68%;
+  /* eQSOweb dark console theme — plum, lime signal, and warm ivory */
+  --background: 259 27% 14%;
+  --foreground: 41 42% 91%;
+  --border: 259 16% 29%;
+  --card: 259 24% 18%;
+  --card-foreground: 41 42% 91%;
+  --card-border: 259 18% 25%;
+  --sidebar: 259 24% 18%;
+  --sidebar-foreground: 41 42% 91%;
+  --sidebar-border: 259 18% 25%;
+  --sidebar-primary: 70 76% 67%;
+  --sidebar-primary-foreground: 259 24% 18%;
+  --sidebar-accent: 261 21% 24%;
+  --sidebar-accent-foreground: 41 42% 91%;
+  --sidebar-ring: 70 76% 67%;
+  --popover: 259 24% 18%;
+  --popover-foreground: 41 42% 91%;
+  --popover-border: 259 16% 29%;
+  --primary: 70 76% 67%;
+  --primary-foreground: 259 24% 18%;
+  --secondary: 261 21% 24%;
+  --secondary-foreground: 41 42% 91%;
+  --muted: 259 23% 20%;
+  --muted-foreground: 261 13% 70%;
+  --accent: 70 76% 67%;
+  --accent-foreground: 259 24% 18%;
   --destructive: 0 70% 48%;
   --destructive-foreground: 0 0% 100%;
-  --input: 222 30% 22%;
-  --ring: 32 95% 52%;
-  --chart-1: 28 92% 50%;
+  --input: 259 16% 29%;
+  --ring: 70 76% 67%;
+  --chart-1: 70 76% 67%;
   --chart-2: 152 60% 45%;
   --chart-3: 45 90% 55%;
-  --chart-4: 200 80% 50%;
+  --chart-4: 278 55% 68%;
   --chart-5: 0 70% 55%;
 
   --app-font-sans: 'Inter', sans-serif;
@@ -121,8 +127,8 @@
   --app-font-mono: 'JetBrains Mono', Menlo, monospace;
   --radius: .5rem;
 
-  --shadow-2xs: 0px 2px 0px 0px hsl(142 70% 38% / 0.10);
-  --shadow-xs: 0px 2px 4px 0px hsl(142 70% 38% / 0.08);
+  --shadow-2xs: 0px 2px 0px 0px hsl(70 76% 67% / 0.10);
+  --shadow-xs: 0px 2px 4px 0px hsl(70 76% 67% / 0.08);
   --shadow-sm: 0px 2px 4px 0px hsl(0 0% 0% / 0.30), 0px 1px 2px -1px hsl(0 0% 0% / 0.20);
   --shadow: 0px 4px 6px -1px hsl(0 0% 0% / 0.30), 0px 2px 4px -1px hsl(0 0% 0% / 0.20);
   --shadow-md: 0px 4px 6px -1px hsl(0 0% 0% / 0.40), 0px 2px 4px -1px hsl(0 0% 0% / 0.25);

@@ -110,7 +110,7 @@ export function HomeServerModal({ onClose, onSaved }: Props) {
               spellCheck={false}
               className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5
                          text-sm text-gray-100 font-mono placeholder-gray-600
-                         focus:outline-none focus:border-green-600 focus:ring-1 focus:ring-green-700
+                         focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary
                          transition-colors"
             />
             <p className="mt-1.5 text-xs text-gray-600">
@@ -161,8 +161,8 @@ export function HomeServerModal({ onClose, onSaved }: Props) {
 
           <button
             onClick={handleSave}
-            className="px-5 py-2 rounded-lg text-sm font-medium bg-green-700 hover:bg-green-600
-                       text-white transition-colors"
+            className="px-5 py-2 rounded-lg text-sm font-medium bg-primary hover:brightness-110
+                       text-primary-foreground transition-colors"
           >
             Guardar
           </button>

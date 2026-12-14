@@ -303,7 +303,7 @@ export function BulletinPanel({ token }: { token: string }) {
             <button
               onClick={handleGenerate}
               disabled={generateMut.isPending || loadingStatus}
-              className="w-full bg-blue-700/90 hover:bg-blue-600 disabled:bg-gray-800 disabled:text-gray-500 text-white text-sm font-medium px-4 py-2.5 rounded-lg transition-colors flex items-center justify-center gap-2 shadow-sm border border-blue-600 disabled:border-gray-700"
+              className="w-full bg-primary hover:brightness-110 disabled:bg-gray-800 disabled:text-gray-500 text-primary-foreground text-sm font-medium px-4 py-2.5 rounded-lg transition-colors flex items-center justify-center gap-2 shadow-sm border border-primary disabled:border-gray-700"
             >
               {generateMut.isPending ? (
                 <>

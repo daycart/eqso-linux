@@ -72,7 +72,7 @@ export function PTTConfigModal({ onClose }: Props) {
                     value={m}
                     checked={local.method === m}
                     onChange={() => setLocal((c) => ({ ...c, method: m }))}
-                    className="accent-green-500"
+                    className="accent-primary"
                   />
                   <span className="text-sm text-gray-200">
                     {m === "VOX"
@@ -112,7 +112,7 @@ export function PTTConfigModal({ onClose }: Props) {
                   <button
                     onClick={handleSelectPort}
                     disabled={!isSupported}
-                    className="text-xs px-3 py-1.5 bg-green-700 hover:bg-green-600 disabled:bg-gray-700 disabled:text-gray-500 rounded transition-colors text-white"
+                    className="text-xs px-3 py-1.5 bg-primary hover:brightness-110 disabled:bg-gray-700 disabled:text-gray-500 rounded transition-colors text-primary-foreground"
                   >
                     Seleccionar puerto...
                   </button>
@@ -137,7 +137,7 @@ export function PTTConfigModal({ onClose }: Props) {
                       value={pin}
                       checked={local.pin === pin}
                       onChange={() => setLocal((c) => ({ ...c, pin }))}
-                      className="accent-green-500"
+                      className="accent-primary"
                     />
                     <span className="text-sm text-gray-200">{pin}</span>
                   </label>
@@ -150,7 +150,7 @@ export function PTTConfigModal({ onClose }: Props) {
                   type="checkbox"
                   checked={local.invertVoltage}
                   onChange={(e) => setLocal((c) => ({ ...c, invertVoltage: e.target.checked }))}
-                  className="accent-green-500 w-4 h-4"
+                  className="accent-primary w-4 h-4"
                 />
                 <span className="text-sm text-gray-200">Invertir voltaje</span>
               </label>
@@ -188,7 +188,7 @@ export function PTTConfigModal({ onClose }: Props) {
           </button>
           <button
             onClick={handleSave}
-            className="px-5 py-2 text-sm bg-green-700 hover:bg-green-600 text-white rounded transition-colors font-medium"
+            className="px-5 py-2 text-sm bg-primary hover:brightness-110 text-primary-foreground rounded transition-colors font-medium"
           >
             Aceptar
           </button>

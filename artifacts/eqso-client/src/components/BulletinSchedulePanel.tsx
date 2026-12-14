@@ -60,7 +60,7 @@ function Toggle({ checked, onChange, label, testId }: { checked: boolean; onChan
       data-testid={testId}
       onClick={() => onChange(!checked)}
       className={`relative w-10 h-5 rounded-full border transition-colors shrink-0 ${
-        checked ? "bg-blue-700 border-blue-500" : "bg-gray-800 border-gray-700"
+        checked ? "bg-primary border-primary" : "bg-gray-800 border-gray-700"
       }`}
     >
       <span className={`absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-gray-100 transition-transform ${checked ? "translate-x-5" : ""}`} />
@@ -303,7 +303,7 @@ export function BulletinSchedulePanel({ token }: { token: string }) {
           <div className="flex gap-3">
             <button
               type="submit" disabled={!canSave || !dirty} data-testid="button-schedule-save"
-              className="bg-blue-700/90 hover:bg-blue-600 disabled:bg-gray-800 disabled:text-gray-500 text-white text-sm font-medium px-5 py-2.5 rounded-lg border border-blue-600 disabled:border-gray-700 transition-colors"
+              className="bg-primary hover:brightness-110 disabled:bg-gray-800 disabled:text-gray-500 text-primary-foreground text-sm font-medium px-5 py-2.5 rounded-lg border border-primary disabled:border-gray-700 transition-colors"
             >
               {update.isPending ? "Guardando..." : "Guardar programación"}
             </button>

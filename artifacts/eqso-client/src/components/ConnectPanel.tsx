@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { ConnectionStatus, EqsoServer, KNOWN_SERVERS } from "@/hooks/useEqsoClient";
 import type { AuthSession } from "@/components/LoginPanel";
+import { EqsoLogoMark } from "./EqsoLogoMark";
 
 interface ConnectPanelProps {
   status: ConnectionStatus;
@@ -105,15 +106,7 @@ export function ConnectPanel({
     <div className="flex flex-1 items-center justify-center p-6">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
-          <div className="w-16 h-16 rounded-2xl bg-primary/15 border-2 border-primary flex items-center justify-center mx-auto mb-4 shadow-lg shadow-primary/15">
-            <svg viewBox="0 0 24 24" fill="none" strokeWidth="2" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" className="w-8 h-8 text-primary">
-              <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9" />
-              <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5" />
-              <circle cx="12" cy="12" r="2" fill="currentColor" />
-              <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5" />
-              <path d="M19.1 4.9C23 8.8 23 15.1 19.1 19" />
-            </svg>
-          </div>
+          <EqsoLogoMark className="w-16 h-16 mx-auto mb-4 rounded-2xl shadow-lg shadow-primary/15" />
           <h1 className="text-2xl font-extrabold tracking-tight text-gray-100">eqsoweb</h1>
           <p className="text-xs font-mono uppercase tracking-[0.18em] text-primary mt-1.5">Enlace CB27 vía Internet</p>
         </div>
@@ -161,7 +154,7 @@ export function ConnectPanel({
                   spellCheck={false}
                   autoCapitalize="none"
                   autoCorrect="off"
-                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-white placeholder-gray-600 focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500 font-mono text-sm disabled:opacity-60"
+                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-white placeholder-gray-600 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary font-mono text-sm disabled:opacity-60"
                 />
               </div>
               <div className="w-24">
@@ -175,7 +168,7 @@ export function ConnectPanel({
                   min={1}
                   max={65535}
                   disabled={isConnected}
-                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-white focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500 font-mono text-sm disabled:opacity-60"
+                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary font-mono text-sm disabled:opacity-60"
                 />
               </div>
             </div>
@@ -243,7 +236,7 @@ export function ConnectPanel({
             <select
               value={selectedRoom}
               onChange={(e) => onRoomChange(e.target.value)}
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-white focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500 text-sm"
+              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-sm"
             >
               {availableRooms.map((r) => (
                 <option key={r} value={r}>{r}</option>
@@ -263,7 +256,7 @@ export function ConnectPanel({
               onChange={(e) => onStatusMessageChange(e.target.value)}
               placeholder="CB27 link via internet..."
               maxLength={100}
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-white placeholder-gray-600 focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500 text-sm"
+              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-white placeholder-gray-600 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-sm"
             />
           </div>
 
@@ -279,7 +272,7 @@ export function ConnectPanel({
               onChange={(e) => onPasswordChange(e.target.value)}
               placeholder="Dejar en blanco si no hay contrasena"
               autoComplete="current-password"
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-white placeholder-gray-600 focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500 text-sm"
+              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-white placeholder-gray-600 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-sm"
             />
           </div>
 

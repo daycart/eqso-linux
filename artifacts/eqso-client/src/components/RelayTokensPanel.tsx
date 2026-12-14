@@ -133,7 +133,7 @@ export function RelayTokensPanel({ token }: { token: string }) {
               placeholder="Radio de pruebas" className="mt-1 w-full rounded border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-white" />
           </label>
         </div>
-        <button type="submit" disabled={busy || !!created} className="rounded bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-600 disabled:opacity-50">
+        <button type="submit" disabled={busy || !!created} className="rounded bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:brightness-110 disabled:opacity-50">
           {busy ? "Guardando…" : "Crear token"}
         </button>
       </form>

@@ -13,7 +13,7 @@ function CodeBlock({ label, code, lang }: { label: string; code: string; lang: L
     setTimeout(() => setOk(false), 1600);
   };
   return (
-    <div className="rounded-lg border border-white/15 bg-[hsl(222_47%_9%)] text-[hsl(40_38%_93%)] overflow-hidden my-4">
+    <div className="rounded-lg border border-white/15 bg-[hsl(259_27%_12%)] text-[hsl(41_42%_91%)] overflow-hidden my-4">
       <div className="flex items-center justify-between px-4 py-2 border-b border-white/10 text-xs font-mono text-white/60">
         <span>{label}</span>
         <button
@@ -24,7 +24,7 @@ function CodeBlock({ label, code, lang }: { label: string; code: string; lang: L
           {ok ? (lang === 'es' ? 'Copiado' : 'Copied') : (lang === 'es' ? 'Copiar' : 'Copy')}
         </button>
       </div>
-      <pre className="p-4 overflow-x-auto text-xs md:text-sm font-mono leading-relaxed text-[hsl(40_38%_92%)]">
+      <pre className="p-4 overflow-x-auto text-xs md:text-sm font-mono leading-relaxed text-[hsl(41_42%_91%)]">
         <code>{code}</code>
       </pre>
     </div>

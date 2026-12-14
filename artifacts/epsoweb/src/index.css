@@ -66,7 +66,7 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* LIGHT MODE */
+/* BASE PALETTE */
 :root {
   --button-outline: rgba(0, 0, 0, 0.1);
   --badge-outline: rgba(0, 0, 0, 0.05);
@@ -78,66 +78,66 @@
   --elevate-1: rgba(0, 0, 0, 0.03);
   --elevate-2: rgba(0, 0, 0, 0.08);
 
-  --background: 40 38% 93%; /*replace with H S L */
+  --background: 259 27% 14%;
 
-  --foreground: 222 47% 13%; /*replace with H S L */
+  --foreground: 41 42% 91%;
 
-  --border: 36 22% 78%; /*replace with H S L */
+  --border: 259 16% 29%;
 
-  --card: 42 45% 97%; /*replace with H S L */
+  --card: 259 24% 18%;
 
-  --card-foreground: 222 47% 13%; /*replace with H S L */
+  --card-foreground: 41 42% 91%;
 
-  --card-border: 36 22% 80%; /*replace with H S L */
+  --card-border: 259 18% 25%;
 
-  --sidebar: 222 47% 13%; /*replace with H S L */
+  --sidebar: 259 24% 18%;
 
-  --sidebar-foreground: 40 38% 93%; /*replace with H S L */
+  --sidebar-foreground: 41 42% 91%;
 
-  --sidebar-border: 222 30% 25%; /*replace with H S L */
+  --sidebar-border: 259 18% 25%;
 
-  --sidebar-primary: 32 95% 52%; /*replace with H S L */
+  --sidebar-primary: 70 76% 67%;
 
-  --sidebar-primary-foreground: 222 47% 11%; /*replace with H S L */
+  --sidebar-primary-foreground: 259 24% 18%;
 
-  --sidebar-accent: 222 35% 20%; /*replace with H S L */
+  --sidebar-accent: 261 21% 24%;
 
-  --sidebar-accent-foreground: 40 38% 93%; /*replace with H S L */
+  --sidebar-accent-foreground: 41 42% 91%;
 
-  --sidebar-ring: 32 95% 52%; /*replace with H S L */
+  --sidebar-ring: 70 76% 67%;
 
-  --popover: 42 45% 97%; /*replace with H S L */
+  --popover: 259 24% 18%;
 
-  --popover-foreground: 222 47% 13%; /*replace with H S L */
+  --popover-foreground: 41 42% 91%;
 
-  --popover-border: 36 22% 80%; /*replace with H S L */
+  --popover-border: 259 16% 29%;
 
-  --primary: 28 92% 50%; /*replace with H S L */
+  --primary: 70 76% 67%;
 
-  --primary-foreground: 222 47% 11%; /*replace with H S L */
+  --primary-foreground: 259 24% 18%;
 
-  --secondary: 222 47% 15%; /*replace with H S L */
+  --secondary: 261 21% 24%;
 
-  --secondary-foreground: 40 38% 93%; /*replace with H S L */
+  --secondary-foreground: 41 42% 91%;
 
-  --muted: 38 28% 87%; /*replace with H S L */
+  --muted: 259 23% 20%;
 
-  --muted-foreground: 222 15% 38%; /*replace with H S L */
+  --muted-foreground: 261 13% 70%;
 
-  --accent: 152 60% 38%; /*replace with H S L */
+  --accent: 70 76% 67%;
 
-  --accent-foreground: 40 38% 96%; /*replace with H S L */
+  --accent-foreground: 259 24% 18%;
 
   --destructive: 4 74% 48%; /*replace with H S L */
 
-  --destructive-foreground: 40 38% 96%; /*replace with H S L */
+  --destructive-foreground: 41 42% 91%;
 
-  --input: 36 22% 72%; /*replace with H S L */
-  --ring: 28 92% 50%; /*replace with H S L */
-  --chart-1: 28 92% 50%; /*replace with H S L */
-  --chart-2: 152 60% 38%; /*replace with H S L */
-  --chart-3: 222 47% 25%; /*replace with H S L */
-  --chart-4: 45 90% 55%; /*replace with H S L */
+  --input: 259 16% 29%;
+  --ring: 70 76% 67%;
+  --chart-1: 70 76% 67%;
+  --chart-2: 152 60% 38%;
+  --chart-3: 278 55% 68%;
+  --chart-4: 45 90% 55%;
   --chart-5: 4 74% 48%; /*replace with H S L */
 
   --app-font-sans: 'Bricolage Grotesque', sans-serif;
@@ -227,67 +227,67 @@
   --elevate-1: rgba(255, 255, 255, 0.04);
   --elevate-2: rgba(255, 255, 255, 0.09);
 
-  --background: 40 38% 93%; /*replace with H S L */
+  --background: 259 27% 14%;
 
-  --foreground: 222 47% 13%; /*replace with H S L */
+  --foreground: 41 42% 91%;
 
-  --border: 36 22% 78%; /*replace with H S L */
+  --border: 259 16% 29%;
 
-  --card: 42 45% 97%; /*replace with H S L */
+  --card: 259 24% 18%;
 
-  --card-foreground: 222 47% 13%; /*replace with H S L */
+  --card-foreground: 41 42% 91%;
 
-  --card-border: 36 22% 80%; /*replace with H S L */
+  --card-border: 259 18% 25%;
 
-  --sidebar: 222 47% 13%; /*replace with H S L */
+  --sidebar: 259 24% 18%;
 
-  --sidebar-foreground: 40 38% 93%; /*replace with H S L */
+  --sidebar-foreground: 41 42% 91%;
 
-  --sidebar-border: 222 30% 25%; /*replace with H S L */
+  --sidebar-border: 259 18% 25%;
 
-  --sidebar-primary: 32 95% 52%; /*replace with H S L */
+  --sidebar-primary: 70 76% 67%;
 
-  --sidebar-primary-foreground: 222 47% 11%; /*replace with H S L */
+  --sidebar-primary-foreground: 259 24% 18%;
 
-  --sidebar-accent: 222 35% 20%; /*replace with H S L */
+  --sidebar-accent: 261 21% 24%;
 
-  --sidebar-accent-foreground: 40 38% 93%; /*replace with H S L */
+  --sidebar-accent-foreground: 41 42% 91%;
 
-  --sidebar-ring: 32 95% 52%; /*replace with H S L */
+  --sidebar-ring: 70 76% 67%;
 
-  --popover: 42 45% 97%; /*replace with H S L */
+  --popover: 259 24% 18%;
 
-  --popover-foreground: 222 47% 13%; /*replace with H S L */
+  --popover-foreground: 41 42% 91%;
 
-  --popover-border: 36 22% 80%; /*replace with H S L */
+  --popover-border: 259 16% 29%;
 
-  --primary: 28 92% 50%; /*replace with H S L */
+  --primary: 70 76% 67%;
 
-  --primary-foreground: 222 47% 11%; /*replace with H S L */
+  --primary-foreground: 259 24% 18%;
 
-  --secondary: 222 47% 15%; /*replace with H S L */
+  --secondary: 261 21% 24%;
 
-  --secondary-foreground: 40 38% 93%; /*replace with H S L */
+  --secondary-foreground: 41 42% 91%;
 
-  --muted: 38 28% 87%; /*replace with H S L */
+  --muted: 259 23% 20%;
 
-  --muted-foreground: 222 15% 38%; /*replace with H S L */
+  --muted-foreground: 261 13% 70%;
 
-  --accent: 152 60% 38%; /*replace with H S L */
+  --accent: 70 76% 67%;
 
-  --accent-foreground: 40 38% 96%; /*replace with H S L */
+  --accent-foreground: 259 24% 18%;
 
   --destructive: 4 74% 48%; /*replace with H S L */
 
-  --destructive-foreground: 40 38% 96%; /*replace with H S L */
+  --destructive-foreground: 41 42% 91%;
 
   /* Used as the border around inputs. Dark mode: Should be a border that is light enough to have high contrast when rendered on a --card background. More contrast than standard --border */
-  --input: 36 22% 72%; /*replace with H S L */
-  --ring: 28 92% 50%; /*replace with H S L */
-  --chart-1: 28 92% 50%; /*replace with H S L */
-  --chart-2: 152 60% 38%; /*replace with H S L */
-  --chart-3: 222 47% 25%; /*replace with H S L */
-  --chart-4: 45 90% 55%; /*replace with H S L */
+  --input: 259 16% 29%;
+  --ring: 70 76% 67%;
+  --chart-1: 70 76% 67%;
+  --chart-2: 152 60% 38%;
+  --chart-3: 278 55% 68%;
+  --chart-4: 45 90% 55%;
   --chart-5: 4 74% 48%; /*replace with H S L */
 
   --shadow-2xs: 0px 2px 0px 0px hsl(202.8169 89.1213% 53.1373% / 0);

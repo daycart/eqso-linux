@@ -5,6 +5,7 @@ import {
   Check, Copy, ShieldAlert, Mic, Smartphone, Monitor, Terminal,
   Clock, AlertTriangle, CheckCircle2, Lock, Volume2, Layers, Menu, X,
 } from 'lucide-react';
+import { EqsoLogoMark } from '@/components/EqsoLogoMark';
 import {
   ALL_DOCS,
   PHASE1_DOCS,
@@ -33,7 +34,7 @@ function CodeBlock({ label, code, lang }: { label: string; code: string; lang: L
     setTimeout(() => setOk(false), 1600);
   };
   return (
-    <div className="rounded-lg border border-white/15 bg-[hsl(222_47%_9%)] text-[hsl(40_38%_93%)] overflow-hidden my-4">
+    <div className="rounded-lg border border-white/15 bg-[hsl(259_27%_12%)] text-[hsl(41_42%_91%)] overflow-hidden my-4">
       <div className="flex items-center justify-between px-4 py-2 border-b border-white/10 text-xs font-mono text-white/60">
         <span>{label}</span>
         <button
@@ -44,7 +45,7 @@ function CodeBlock({ label, code, lang }: { label: string; code: string; lang: L
           {ok ? (lang === 'es' ? 'Copiado' : 'Copied') : (lang === 'es' ? 'Copiar' : 'Copy')}
         </button>
       </div>
-      <pre className="p-4 overflow-x-auto text-xs md:text-sm font-mono leading-relaxed text-[hsl(40_38%_92%)]">
+      <pre className="p-4 overflow-x-auto text-xs md:text-sm font-mono leading-relaxed text-[hsl(41_42%_91%)]">
         <code>{code}</code>
       </pre>
     </div>
@@ -72,7 +73,7 @@ function Callout({
       ? 'text-destructive'
       : tone === 'info'
         ? 'text-accent'
-        : 'text-[hsl(32_90%_40%)]';
+        : 'text-[hsl(45_90%_65%)]';
   return (
     <div className={`my-5 flex gap-3 items-start rounded-lg border p-4 text-sm leading-relaxed ${styles}`}>
       <Icon className={`w-5 h-5 shrink-0 mt-0.5 ${iconColor}`} />
@@ -553,14 +554,12 @@ export default function Docs() {
   return (
     <div className="min-h-[100dvh] flex flex-col bg-background text-foreground">
       {/* HEADER */}
-      <header className="sticky top-0 z-50 bg-[hsl(222_47%_11%/0.95)] backdrop-blur text-[hsl(40_38%_93%)] border-b border-white/10">
+      <header className="sticky top-0 z-50 bg-[hsl(259_24%_18%/0.95)] backdrop-blur text-[hsl(41_42%_91%)] border-b border-white/10">
         <div className="max-w-7xl mx-auto px-5 h-16 flex items-center gap-4">
           <Link href="/" className="flex items-center gap-2.5 font-extrabold text-lg" data-testid="link-docs-home">
-            <span className="grid place-items-center w-8 h-8 rounded bg-primary text-primary-foreground">
-              <Radio className="w-4.5 h-4.5" />
-            </span>
+            <EqsoLogoMark className="w-8 h-8 rounded" />
             eqsoweb
-            <span className="led w-1.5 h-1.5 rounded-full bg-[hsl(152_60%_50%)]" />
+            <span className="led w-1.5 h-1.5 rounded-full bg-[hsl(70_76%_67%)]" />
           </Link>
           <span className="text-white/25 hidden sm:inline">/</span>
           <Link
@@ -599,7 +598,7 @@ export default function Docs() {
           </div>
         </div>
         {mobileNav && (
-          <div className="lg:hidden border-t border-white/10 px-5 py-4 space-y-2 text-sm bg-[hsl(222_47%_11%)]">
+          <div className="lg:hidden border-t border-white/10 px-5 py-4 space-y-2 text-sm bg-[hsl(259_24%_18%)]">
             <Link href="/docs" className="block py-1.5 text-primary font-semibold">
               {es ? 'Índice de documentación' : 'Documentation index'}
             </Link>
@@ -696,7 +695,7 @@ export default function Docs() {
         <main className="min-w-0">
           {!activeDoc ? (
             <div className="space-y-10">
-              <div className="rounded-2xl bg-[hsl(222_47%_11%)] text-[hsl(40_38%_93%)] p-8 md:p-10 border border-white/10">
+              <div className="rounded-2xl bg-[hsl(259_24%_18%)] text-[hsl(41_42%_91%)] p-8 md:p-10 border border-white/10">
                 <div className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-primary mb-3">
                   <Layers className="w-3.5 h-3.5" />
                   {es ? 'Centro de documentación · CB27' : 'Documentation Hub · CB27'}
@@ -929,10 +928,10 @@ export default function Docs() {
       </div>
 
       {/* FOOTER */}
-      <footer className="bg-[hsl(222_47%_11%)] text-white/60 text-sm mt-auto">
+      <footer className="bg-[hsl(259_24%_18%)] text-white/60 text-sm mt-auto">
         <div className="max-w-7xl mx-auto px-5 py-7 flex flex-col md:flex-row gap-4 justify-between items-center">
           <div className="flex items-center gap-2">
-            <Radio className="w-4 h-4 text-primary" />
+            <EqsoLogoMark className="w-6 h-6 rounded" />
             <span className="text-white font-bold">eqsoweb</span> · eqsoweb.com
           </div>
           <div className="flex items-center gap-4">

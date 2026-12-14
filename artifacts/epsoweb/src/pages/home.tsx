@@ -5,6 +5,7 @@ import {
   Speaker, Cable, Usb, KeyRound, Server, Wifi, Wrench, AlertTriangle, Users, Hash,
   Smartphone, ShieldCheck, Activity, Gauge, Menu, X, BookOpen, ExternalLink,
 } from 'lucide-react';
+import { EqsoLogoMark } from '@/components/EqsoLogoMark';
 
 type Lang = 'es' | 'en';
 const APP = 'https://app.eqsoweb.com';
@@ -222,7 +223,7 @@ function Reveal({ children, className = '' }: { children: ReactNode; className?:
 function Code({ code, label, t, id }: { code: string; label?: string; t: typeof T.es; id: string }) {
   const [ok, setOk] = useState(false);
   return (
-    <div className="rounded-lg overflow-hidden border border-[hsl(222_30%_25%)] bg-[hsl(222_47%_10%)] text-[hsl(40_38%_90%)] my-3">
+    <div className="rounded-lg overflow-hidden border border-[hsl(259_16%_29%)] bg-[hsl(259_27%_14%)] text-[hsl(41_42%_91%)] my-3">
       <div className="flex items-center justify-between px-3 py-1.5 border-b border-white/10 text-[11px] font-mono uppercase tracking-wider text-white/50">
         <span className="flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-primary" />{label ?? 'shell'}</span>
         <button data-testid={`button-copy-${id}`} onClick={() => { navigator.clipboard.writeText(code); setOk(true); setTimeout(() => setOk(false), 1600); }}
@@ -298,11 +299,11 @@ export default function Home() {
   return (
     <div className="min-h-[100dvh]">
       {/* NAV */}
-      <header className="sticky top-0 z-50 bg-[hsl(222_47%_11%/0.94)] backdrop-blur text-[hsl(40_38%_93%)] border-b border-white/10">
+      <header className="sticky top-0 z-50 bg-[hsl(259_24%_18%/0.94)] backdrop-blur text-[hsl(41_42%_91%)] border-b border-white/10">
         <div className="max-w-7xl mx-auto px-5 h-16 flex items-center gap-6">
           <a href="#top" className="flex items-center gap-2.5 font-extrabold text-lg" data-testid="link-home">
-            <span className="grid place-items-center w-8 h-8 rounded bg-primary text-primary-foreground"><Radio className="w-4.5 h-4.5" /></span>
-            eqsoweb<span className="led w-1.5 h-1.5 rounded-full bg-[hsl(152_60%_50%)]" />
+            <EqsoLogoMark className="w-8 h-8 rounded" />
+            eqsoweb<span className="led w-1.5 h-1.5 rounded-full bg-[hsl(70_76%_67%)]" />
           </a>
           <nav className="hidden lg:flex items-center gap-5 text-sm text-white/70 ml-4">
             {t.nav.map((n, i) => <a key={n} href={`#${IDS[i]}`} className="hover:text-primary transition-colors" data-testid={`link-nav-${IDS[i]}`}>{n}</a>)}
@@ -330,9 +331,9 @@ export default function Home() {
       </header>
 
       {/* HERO */}
-      <section id="top" className="relative bg-[hsl(222_47%_11%)] text-[hsl(40_38%_93%)] overflow-hidden">
+      <section id="top" className="relative bg-[hsl(259_24%_18%)] text-[hsl(41_42%_91%)] overflow-hidden">
         <img src={IMG} alt="" className="absolute inset-0 w-full h-full object-cover opacity-35" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[hsl(222_47%_9%)] via-[hsl(222_47%_9%/0.85)] to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[hsl(259_27%_12%)] via-[hsl(259_27%_12%/0.85)] to-transparent" />
         <div className="absolute inset-0 panel-grid opacity-30" />
         <div className="relative max-w-7xl mx-auto px-5 pt-20 pb-16 md:pt-28 md:pb-24">
           <Reveal>
@@ -351,12 +352,12 @@ export default function Home() {
           {/* Panel strip */}
           <Reveal className="mt-16">
             <div className="grid grid-cols-2 md:grid-cols-[auto_1fr_1fr_1fr_1fr] gap-px bg-white/10 rounded-lg overflow-hidden border border-white/10">
-              <div className="hidden md:flex items-center gap-4 bg-[hsl(222_47%_8%)] px-5 py-4">
+              <div className="hidden md:flex items-center gap-4 bg-[hsl(259_27%_10%)] px-5 py-4">
                 <div className="font-mono text-[10px] text-white/40 leading-tight">S<br />METER</div><Meter />
               </div>
               {t.stats.map(([a, b]) => (
-                <div key={a} className="bg-[hsl(222_47%_8%/0.9)] px-5 py-4">
-                  <div className="font-mono text-xl md:text-2xl font-semibold text-[hsl(45_90%_60%)]">{a}</div>
+                <div key={a} className="bg-[hsl(259_27%_10%/0.9)] px-5 py-4">
+                  <div className="font-mono text-xl md:text-2xl font-semibold text-[hsl(70_76%_67%)]">{a}</div>
                   <div className="text-xs uppercase tracking-wider text-white/50 mt-1">{b}</div>
                 </div>
               ))}
@@ -422,7 +423,7 @@ export default function Home() {
             </Reveal>
           </div>
           <Reveal>
-            <div className="rounded-xl bg-[hsl(222_47%_11%)] text-[hsl(40_38%_93%)] p-5 shadow-2xl shadow-[hsl(222_47%_11%/0.3)] border border-white/10">
+            <div className="rounded-xl bg-[hsl(259_24%_18%)] text-[hsl(41_42%_91%)] p-5 shadow-2xl shadow-[hsl(259_27%_12%/0.3)] border border-white/10">
               <div className="flex items-center justify-between text-xs font-mono text-white/50 mb-4">
                 <span className="flex items-center gap-2"><Wifi className="w-3.5 h-3.5 text-[hsl(152_60%_50%)]" />app.eqsoweb.com</span><span>#CB</span>
               </div>
@@ -487,7 +488,7 @@ export default function Home() {
           })}
         </div>
         <Reveal className="mt-5 flex gap-3 items-start rounded-lg border border-[hsl(45_90%_50%)] bg-[hsl(45_90%_55%/0.15)] p-4 text-sm">
-          <AlertTriangle className="w-5 h-5 shrink-0 text-[hsl(32_90%_40%)]" />{t.trrs}
+          <AlertTriangle className="w-5 h-5 shrink-0 text-[hsl(45_90%_65%)]" />{t.trrs}
         </Reveal>
         <Reveal className="mt-6">
           <Link
@@ -505,7 +506,7 @@ export default function Home() {
       </section>
 
       {/* INSTALL */}
-      <section id="instalacion" className="bg-[hsl(222_47%_13%)] text-[hsl(40_38%_93%)] scroll-mt-16">
+      <section id="instalacion" className="bg-[hsl(259_24%_18%)] text-[hsl(41_42%_91%)] scroll-mt-16">
         <div className="max-w-5xl mx-auto px-5 py-24">
           <Reveal className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
@@ -658,9 +659,9 @@ export default function Home() {
         </Reveal>
       </section>
 
-      <footer className="bg-[hsl(222_47%_11%)] text-white/60 text-sm">
+      <footer className="bg-[hsl(259_24%_18%)] text-white/60 text-sm">
         <div className="max-w-7xl mx-auto px-5 py-8 flex flex-col md:flex-row gap-4 justify-between items-center">
-          <div className="flex items-center gap-2"><Radio className="w-4 h-4 text-primary" /><span className="text-white font-bold">eqsoweb</span> · eqsoweb.com · {t.foot}</div>
+          <div className="flex items-center gap-2"><EqsoLogoMark className="w-6 h-6 rounded" /><span className="text-white font-bold">eqsoweb</span> · eqsoweb.com · {t.foot}</div>
           <div className="flex items-center gap-4"><Link href="/docs" className="hover:text-primary">{lang === 'es' ? 'Documentación' : 'Docs'}</Link><a href={APP} target="_blank" rel="noreferrer" className="hover:text-primary">app.eqsoweb.com</a><a href={REPO} target="_blank" rel="noreferrer" className="hover:text-primary">GitHub</a><LangSw /></div>
         </div>
       </footer>

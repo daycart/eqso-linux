@@ -172,7 +172,7 @@ export function ServersPanel({ token }: Props) {
         </p>
         <button
           onClick={openNew}
-          className="bg-green-700 hover:bg-green-600 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors whitespace-nowrap"
+          className="bg-primary hover:brightness-110 text-primary-foreground text-sm font-medium px-4 py-2 rounded-lg transition-colors whitespace-nowrap"
         >
           + Nuevo servidor
         </button>
@@ -202,7 +202,7 @@ export function ServersPanel({ token }: Props) {
                 <input
                   value={form.label}
                   onChange={(e) => setForm((f) => ({ ...f, label: e.target.value }))}
-                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-green-500"
+                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-primary"
                   placeholder="Radio Club ASORAPA"
                 />
               </div>
@@ -212,7 +212,7 @@ export function ServersPanel({ token }: Props) {
                 <input
                   value={form.description}
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-green-500"
+                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-primary"
                   placeholder="Servidor principal ASORAPA · Galicia"
                 />
               </div>
@@ -228,7 +228,7 @@ export function ServersPanel({ token }: Props) {
                         value={m}
                         checked={form.mode === m}
                         onChange={() => setForm((f) => ({ ...f, mode: m }))}
-                        className="accent-green-500"
+                        className="accent-primary"
                       />
                       {m === "remote" ? "Servidor remoto" : "Servidor local (este equipo)"}
                     </label>
@@ -243,7 +243,7 @@ export function ServersPanel({ token }: Props) {
                     <input
                       value={form.host}
                       onChange={(e) => setForm((f) => ({ ...f, host: e.target.value }))}
-                      className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white font-mono text-sm focus:outline-none focus:border-green-500"
+                      className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white font-mono text-sm focus:outline-none focus:border-primary"
                       placeholder="193.152.83.229"
                     />
                   </div>
@@ -254,7 +254,7 @@ export function ServersPanel({ token }: Props) {
                       value={form.port}
                       onChange={(e) => setForm((f) => ({ ...f, port: Number(e.target.value) }))}
                       min={1} max={65535}
-                      className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white font-mono text-sm focus:outline-none focus:border-green-500"
+                      className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white font-mono text-sm focus:outline-none focus:border-primary"
                     />
                   </div>
                 </div>
@@ -268,7 +268,7 @@ export function ServersPanel({ token }: Props) {
                 <input
                   value={form.defaultPassword}
                   onChange={(e) => setForm((f) => ({ ...f, defaultPassword: e.target.value }))}
-                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm font-mono focus:outline-none focus:border-green-500"
+                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm font-mono focus:outline-none focus:border-primary"
                   placeholder="Dejar vacio si no hay contrasena"
                 />
               </div>
@@ -281,7 +281,7 @@ export function ServersPanel({ token }: Props) {
                 <input
                   value={form.rooms}
                   onChange={(e) => setForm((f) => ({ ...f, rooms: e.target.value }))}
-                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm font-mono focus:outline-none focus:border-green-500"
+                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm font-mono focus:outline-none focus:border-primary"
                   placeholder="CB, ASORAPA, PRUEBAS"
                 />
               </div>
@@ -294,7 +294,7 @@ export function ServersPanel({ token }: Props) {
                     value={form.sortOrder}
                     onChange={(e) => setForm((f) => ({ ...f, sortOrder: Number(e.target.value) }))}
                     min={0}
-                    className="w-20 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-green-500"
+                    className="w-20 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-primary"
                   />
                 </div>
                 <label className="flex items-center gap-2 cursor-pointer self-end pb-2">
@@ -302,7 +302,7 @@ export function ServersPanel({ token }: Props) {
                     type="checkbox"
                     checked={form.isActive}
                     onChange={(e) => setForm((f) => ({ ...f, isActive: e.target.checked }))}
-                    className="accent-green-500 w-4 h-4"
+                    className="accent-primary w-4 h-4"
                   />
                   <span className="text-sm text-gray-200">Activo (visible para usuarios)</span>
                 </label>
@@ -319,7 +319,7 @@ export function ServersPanel({ token }: Props) {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 text-sm bg-green-700 hover:bg-green-600 disabled:bg-gray-700 text-white rounded font-medium transition-colors"
+                  className="px-5 py-2 text-sm bg-primary hover:brightness-110 disabled:bg-gray-700 text-primary-foreground rounded font-medium transition-colors"
                 >
                   {saving ? "Guardando..." : editId ? "Guardar cambios" : "Crear servidor"}
                 </button>

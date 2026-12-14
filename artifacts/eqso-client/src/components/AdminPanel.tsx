@@ -636,7 +636,7 @@ export function AdminPanel({ token, initialFilter = "all", onClose }: AdminPanel
                     max="120"
                     value={inactTimeout}
                     onChange={(e) => setInactTimeout(e.target.value)}
-                    className="w-24 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-green-600"
+                    className="w-24 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-primary"
                   />
                   <span className="text-xs text-gray-500">minutos (actual: {inactConfig.timeoutMinutes})</span>
                   <button
@@ -689,7 +689,7 @@ export function AdminPanel({ token, initialFilter = "all", onClose }: AdminPanel
                     placeholder="Sala (dejar vacio = primera sala)"
                     value={inactTriggerRoom}
                     onChange={(e) => setInactTriggerRoom(e.target.value)}
-                    className="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 placeholder-gray-600 focus:outline-none focus:border-green-600"
+                    className="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 placeholder-gray-600 focus:outline-none focus:border-primary"
                   />
                   <button
                     onClick={triggerInact}
@@ -1022,7 +1022,7 @@ export function AdminPanel({ token, initialFilter = "all", onClose }: AdminPanel
                         <button
                           onClick={() => setStatus(u.id, "active")}
                           disabled={actionId === u.id}
-                          className="bg-green-700 hover:bg-green-600 text-white text-xs px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+                          className="bg-primary hover:brightness-110 text-primary-foreground text-xs px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
                         >
                           Aprobar
                         </button>
@@ -1177,12 +1177,12 @@ export function AdminPanel({ token, initialFilter = "all", onClose }: AdminPanel
                       onChange={(e) => setResetPw(e.target.value)}
                       placeholder="Nueva contrasena (min 4)"
                       className="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-1.5 text-sm text-gray-100
-                                 placeholder:text-gray-600 focus:outline-none focus:border-green-600"
+                                 placeholder:text-gray-600 focus:outline-none focus:border-primary"
                     />
                     <button
                       onClick={() => handleResetPw(u.id)}
                       disabled={resetting}
-                      className="bg-green-700 hover:bg-green-600 text-white text-xs px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+                      className="bg-primary hover:brightness-110 text-primary-foreground text-xs px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
                     >
                       Guardar
                     </button>
@@ -1259,7 +1259,7 @@ export function AdminPanel({ token, initialFilter = "all", onClose }: AdminPanel
                   placeholder="Ej: 30RCI184, EA1ABC..."
                   maxLength={20}
                   className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100
-                             font-mono uppercase placeholder:text-gray-600 focus:outline-none focus:border-green-600"
+                             font-mono uppercase placeholder:text-gray-600 focus:outline-none focus:border-primary"
                 />
               </div>
               <div>
@@ -1270,7 +1270,7 @@ export function AdminPanel({ token, initialFilter = "all", onClose }: AdminPanel
                   onChange={(e) => setCreateForm(f => ({ ...f, password: e.target.value }))}
                   placeholder="Contrasena"
                   className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100
-                             placeholder:text-gray-600 focus:outline-none focus:border-green-600"
+                             placeholder:text-gray-600 focus:outline-none focus:border-primary"
                 />
               </div>
               <div>
@@ -1278,7 +1278,7 @@ export function AdminPanel({ token, initialFilter = "all", onClose }: AdminPanel
                 <select
                   value={createForm.role}
                   onChange={(e) => setCreateForm(f => ({ ...f, role: e.target.value, relayCallsign: "" }))}
-                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-green-600"
+                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-primary"
                 >
                   <option value="user">Usuario</option>
                   <option value="relay_operator">Operador relay</option>
@@ -1304,7 +1304,7 @@ export function AdminPanel({ token, initialFilter = "all", onClose }: AdminPanel
                   type="checkbox"
                   checked={createForm.isRelay}
                   onChange={(e) => setCreateForm(f => ({ ...f, isRelay: e.target.checked }))}
-                  className="accent-green-600"
+                  className="accent-primary"
                 />
                 <span className="text-xs text-gray-300">Marcar como radio-enlace (0R-)</span>
               </label>
@@ -1315,7 +1315,7 @@ export function AdminPanel({ token, initialFilter = "all", onClose }: AdminPanel
                 <button
                   type="submit"
                   disabled={creating}
-                  className="flex-1 bg-green-700 hover:bg-green-600 text-white text-sm font-medium py-2 rounded-lg transition-colors disabled:opacity-50"
+                  className="flex-1 bg-primary hover:brightness-110 text-primary-foreground text-sm font-medium py-2 rounded-lg transition-colors disabled:opacity-50"
                 >
                   {creating ? "Creando..." : "Crear"}
                 </button>
