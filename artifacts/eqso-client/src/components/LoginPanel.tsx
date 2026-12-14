@@ -1,36 +1,11 @@
 import { useEffect, useState } from "react";
 import { getApiBase } from "../lib/homeServer";
+import {
+  formatCountdown,
+  parseRetryAfterSeconds,
+} from "../lib/rateLimitCountdown";
 
 export { getApiBase } from "../lib/homeServer";
-
-function parseRetryAfterSeconds(
-  res: Response,
-  data: { retryAfterSeconds?: unknown },
-): number | null {
-  if (
-    typeof data.retryAfterSeconds === "number" &&
-    Number.isFinite(data.retryAfterSeconds) &&
-    data.retryAfterSeconds > 0
-  ) {
-    return Math.ceil(data.retryAfterSeconds);
-  }
-  const header = res.headers.get("Retry-After");
-  if (header) {
-    const parsed = Number.parseInt(header.trim(), 10);
-    if (Number.isFinite(parsed) && parsed > 0) {
-      return parsed;
-    }
-  }
-  return null;
-}
-
-function formatCountdown(totalSeconds: number): string {
-  const secs = Math.max(0, Math.ceil(totalSeconds));
-  if (secs < 60) return `${secs} s`;
-  const mins = Math.floor(secs / 60);
-  const rem = secs % 60;
-  return rem === 0 ? `${mins} min` : `${mins} min ${rem} s`;
-}
 
 export interface AuthSession {
   token: string;

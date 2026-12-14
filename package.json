@@ -8,6 +8,7 @@
     "build": "pnpm run typecheck && pnpm -r --if-present run build",
     "check:secrets": "node scripts/secret-scan.mjs",
     "check:secrets:staged": "node scripts/secret-scan.mjs --staged",
+    "test:rate-limit-countdown": "node --test artifacts/eqso-client/src/lib/rateLimitCountdown.test.ts",
     "test:secrets": "node --test scripts/secret-scan.test.mjs",
     "typecheck:libs": "tsc --build",
     "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck"
