@@ -5,6 +5,8 @@ import {
   formatCountdown,
   parseRetryAfterSeconds,
 } from "../lib/rateLimitCountdown";
+import { useLanguage } from "@/i18n/LanguageProvider";
+import { localizeMessage } from "@/i18n/translations";
 
 export { getApiBase } from "../lib/homeServer";
 
@@ -24,6 +26,7 @@ interface LoginPanelProps {
 type Mode = "login" | "register";
 
 export function LoginPanel({ onAuth }: LoginPanelProps) {
+  const { language, t } = useLanguage();
   const [mode, setMode] = useState<Mode>("login");
   const [callsign, setCallsign] = useState("");
   const [email, setEmail] = useState("");
@@ -91,7 +94,7 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
       }
 
       if (!res.ok) {
-        setError(data.error ?? "Error desconocido");
+      setError(data.error ?? "Error desconocido");
         setLoading(false);
         return;
       }
@@ -131,7 +134,7 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
                   : "text-gray-400 hover:text-gray-100"
               }`}
             >
-              Iniciar sesion
+              {t("login.signIn")}
             </button>
             <button
               type="button"
@@ -142,7 +145,7 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
                   : "text-gray-400 hover:text-gray-100"
               }`}
             >
-              Registrarse
+              {t("login.register")}
             </button>
           </div>
 
@@ -153,26 +156,26 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
                   <path d="M12 2a10 10 0 1 0 0 20A10 10 0 0 0 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
                 </svg>
               </div>
-              <p className="text-sm text-amber-300 font-medium mb-1">Solicitud enviada</p>
-              <p className="text-xs text-gray-400 leading-relaxed">{pendingMsg}</p>
+              <p className="text-sm text-amber-300 font-medium mb-1">{t("login.requestSent")}</p>
+              <p className="text-xs text-gray-400 leading-relaxed">{localizeMessage(pendingMsg, language, t)}</p>
               <button
                 onClick={() => { setPendingMsg(null); setMode("login"); }}
                 className="mt-4 text-xs text-primary hover:brightness-110 underline"
               >
-                Volver al inicio de sesion
+                {t("login.backToSignIn")}
               </button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-medium text-gray-400 mb-1.5">
-                  Indicativo
+                  {t("login.callsign")}
                 </label>
                 <input
                   type="text"
                   value={callsign}
                   onChange={(e) => setCallsign(e.target.value.toUpperCase())}
-                  placeholder="Ej: 30RCI184, EA1ABC, IN60WM..."
+                  placeholder={t("login.callsignPlaceholder")}
                   maxLength={20}
                   autoComplete="username"
                   className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100
@@ -181,20 +184,20 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
                 />
                 {mode === "register" && (
                   <p className="text-[11px] text-gray-500 mt-1">
-                    Indicativos CB (ej: 30RCI184) y radioaficionado (ej: EA1ABC) aceptados.
+                    {t("login.callsignHelp")}
                   </p>
                 )}
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-gray-400 mb-1.5">
-                  Contrasena
+                  {t("login.password")}
                 </label>
                 <input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Contrasena"
+                  placeholder={t("login.password")}
                   autoComplete={mode === "login" ? "current-password" : "new-password"}
                   className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100
                              placeholder:text-gray-500 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
@@ -205,13 +208,13 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
                 <>
                   <div>
                     <label className="block text-xs font-medium text-gray-400 mb-1.5">
-                      Confirmar contrasena
+                      {t("login.confirmPassword")}
                     </label>
                     <input
                       type="password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="Repite la contrasena"
+                      placeholder={t("login.repeatPassword")}
                       autoComplete="new-password"
                       className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100
                                  placeholder:text-gray-500 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
@@ -220,25 +223,25 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
 
                   <div>
                     <label className="block text-xs font-medium text-gray-400 mb-1.5">
-                      Correo electronico <span className="text-gray-500 font-normal">(opcional)</span>
+                      {t("login.email")} <span className="text-gray-500 font-normal">{t("login.optional")}</span>
                     </label>
                     <input
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="tu@correo.com"
+                      placeholder={t("login.emailPlaceholder")}
                       maxLength={255}
                       autoComplete="email"
                       className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100
                                  placeholder:text-gray-500 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                     />
                     <p className="text-[11px] text-gray-500 mt-1">
-                      Si lo indicas, te avisaremos por correo cuando el administrador apruebe o rechace tu cuenta.
+                      {t("login.emailNotice")}
                     </p>
                   </div>
 
                   <div className="rounded-lg border border-gray-700 p-3 space-y-2">
-                    <p className="text-xs font-medium text-gray-400">Tipo de usuario</p>
+                    <p className="text-xs font-medium text-gray-400">{t("login.userType")}</p>
                     <label className="flex items-start gap-3 cursor-pointer">
                       <input
                         type="radio"
@@ -248,9 +251,9 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
                         className="mt-0.5 accent-orange-500"
                       />
                       <div>
-                        <span className="text-sm text-gray-100 font-medium">Usuario normal</span>
+                        <span className="text-sm text-gray-100 font-medium">{t("login.normalUser")}</span>
                         <p className="text-xs text-gray-400 mt-0.5">
-                          Accede a salas sin activar el transmisor RF local.
+                          {t("login.normalUserDescription")}
                         </p>
                       </div>
                     </label>
@@ -263,9 +266,9 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
                         className="mt-0.5 accent-orange-500"
                       />
                       <div>
-                        <span className="text-sm text-gray-100 font-medium">Radio-enlace (0R-)</span>
+                        <span className="text-sm text-gray-100 font-medium">{t("login.radioLink")}</span>
                         <p className="text-xs text-gray-400 mt-0.5">
-                          Activa el transmisor RF via COM port. Prefijo 0R- automatico.
+                          {t("login.radioLinkDescription")}
                         </p>
                       </div>
                     </label>
@@ -273,7 +276,7 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
 
                   <div className="rounded-lg bg-amber-950/60 border border-amber-700/60 px-3 py-2.5">
                     <p className="text-xs text-amber-200">
-                      El acceso queda pendiente hasta que el administrador apruebe tu registro.
+                      {t("login.registrationPending")}
                     </p>
                   </div>
                 </>
@@ -281,10 +284,10 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
 
               {error && (
                 <div className="rounded-lg bg-red-950 border border-red-800 px-3 py-2.5 space-y-1">
-                  <p className="text-sm text-red-300">{error}</p>
+                  <p className="text-sm text-red-300">{localizeMessage(error, language, t)}</p>
                   {retryAfterSec > 0 && (
                     <p className="text-xs font-mono text-amber-300">
-                      Podrás volver a intentarlo en {formatCountdown(retryAfterSec)}.
+                      {t("login.wait", { time: formatCountdown(retryAfterSec) })}
                     </p>
                   )}
                 </div>
@@ -297,12 +300,12 @@ export function LoginPanel({ onAuth }: LoginPanelProps) {
                            text-primary-foreground font-semibold py-2.5 rounded-lg text-sm transition-all mt-2"
               >
                 {loading
-                  ? "Procesando..."
+                  ? t("login.processing")
                   : retryAfterSec > 0
-                    ? `Espera ${formatCountdown(retryAfterSec)}`
+                    ? t("login.wait", { time: formatCountdown(retryAfterSec) })
                     : mode === "login"
-                      ? "Entrar"
-                      : "Solicitar acceso"}
+                      ? t("login.enter")
+                      : t("login.requestAccess")}
               </button>
             </form>
           )}

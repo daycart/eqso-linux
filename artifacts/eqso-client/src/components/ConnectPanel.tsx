@@ -2,6 +2,16 @@ import { useState, useEffect } from "react";
 import { ConnectionStatus, EqsoServer, KNOWN_SERVERS } from "@/hooks/useEqsoClient";
 import type { AuthSession } from "@/components/LoginPanel";
 import { EqsoLogoMark } from "./EqsoLogoMark";
+import { useLanguage } from "@/i18n/LanguageProvider";
+import { localizeMessage, type TranslationKey } from "@/i18n/translations";
+
+const fallbackServerText: Record<string, { label: TranslationKey; description: TranslationKey }> = {
+  local: { label: "server.local.label", description: "server.local.description" },
+  "vm-asorapa": { label: "server.vmAsorapa.label", description: "server.vmAsorapa.description" },
+  asorapa: { label: "server.asorapa.label", description: "server.asorapa.description" },
+  "eqso-main": { label: "server.eqsoMain.label", description: "server.eqsoMain.description" },
+  custom: { label: "server.custom.label", description: "server.custom.description" },
+};
 
 interface ConnectPanelProps {
   status: ConnectionStatus;
@@ -39,6 +49,7 @@ export function ConnectPanel({
   onConnect,
   onJoin,
 }: ConnectPanelProps) {
+  const { language, t } = useLanguage();
   const isAuthenticated = !!auth;
   const isRelay = auth?.isRelay ?? false;
   const displayCallsign = isAuthenticated
@@ -50,6 +61,20 @@ export function ConnectPanel({
   const isConnecting = status === "connecting";
 
   const serverList = serversProp && serversProp.length > 0 ? serversProp : KNOWN_SERVERS;
+  const serverLabel = (server: EqsoServer) => {
+    const keys = fallbackServerText[server.id];
+    const preset = KNOWN_SERVERS.find((known) => known.id === server.id);
+    return language === "en" && keys && preset?.label === server.label
+      ? t(keys.label)
+      : server.label;
+  };
+  const serverDescription = (server: EqsoServer) => {
+    const keys = fallbackServerText[server.id];
+    const preset = KNOWN_SERVERS.find((known) => known.id === server.id);
+    return language === "en" && keys && preset?.description === server.description
+      ? t(keys.description)
+      : server.description;
+  };
 
   const [chosenServerId, setChosenServerId] = useState<string>(serverList[0].id);
   const [editHost, setEditHost] = useState("");
@@ -108,20 +133,20 @@ export function ConnectPanel({
         <div className="mb-8 text-center">
           <EqsoLogoMark className="w-16 h-16 mx-auto mb-4 rounded-2xl shadow-lg shadow-primary/15" />
           <h1 className="text-2xl font-extrabold tracking-tight text-gray-100">eqsoweb</h1>
-          <p className="text-xs font-mono uppercase tracking-[0.18em] text-primary mt-1.5">Enlace CB27 vía Internet</p>
+          <p className="text-xs font-mono uppercase tracking-[0.18em] text-primary mt-1.5">{t("connect.subtitle")}</p>
         </div>
 
         <div className="bg-gray-900 border border-white/10 rounded-xl p-6 space-y-5 shadow-2xl">
           {error && (
             <div className="bg-red-950/50 border border-red-800 text-red-300 text-sm rounded-lg px-4 py-3">
-              {error}
+              {localizeMessage(error, language, t)}
             </div>
           )}
 
           {/* SERVER PRESET SELECTOR */}
           <div>
             <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">
-              Servidor eQSO
+              {t("connect.server")}
             </label>
             <select
               value={chosenServerId}
@@ -130,11 +155,15 @@ export function ConnectPanel({
               className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-gray-100 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-sm disabled:opacity-60"
             >
               {serverList.map((s) => (
-                <option key={s.id} value={s.id}>{s.label}</option>
+                <option key={s.id} value={s.id}>
+                  {serverLabel(s)}
+                </option>
               ))}
             </select>
             {chosenServer.description && (
-              <p className="text-xs text-gray-500 mt-1 ml-1">{chosenServer.description}</p>
+              <p className="text-xs text-gray-500 mt-1 ml-1">
+                {serverDescription(chosenServer)}
+              </p>
             )}
           </div>
 
@@ -143,13 +172,13 @@ export function ConnectPanel({
             <div className="flex gap-2">
               <div className="flex-1">
                 <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">
-                  IP / Hostname
+                  {t("connect.host")}
                 </label>
                 <input
                   type="text"
                   value={editHost}
                   onChange={(e) => setEditHost(e.target.value)}
-                  placeholder="192.168.1.1 o servidor.eqso.net"
+                  placeholder={t("connect.hostPlaceholder")}
                   disabled={isConnected}
                   spellCheck={false}
                   autoCapitalize="none"
@@ -159,7 +188,7 @@ export function ConnectPanel({
               </div>
               <div className="w-24">
                 <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">
-                  Puerto
+                  {t("connect.port")}
                 </label>
                 <input
                   type="number"
@@ -179,7 +208,7 @@ export function ConnectPanel({
           {/* CALLSIGN */}
           <div>
             <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">
-              Indicativo / Callsign
+              {t("connect.callsign")}
             </label>
 
             {isAuthenticated ? (
@@ -197,7 +226,7 @@ export function ConnectPanel({
                 <div className="min-w-0">
                   <p className="font-mono font-bold text-white text-sm">{displayCallsign}</p>
                   <p className="text-xs text-gray-500">
-                    {isRelay ? "Radioenlace (0R-)" : "Usuario normal"}
+                    {isRelay ? t("connect.radioLinkType") : t("connect.normalUser")}
                   </p>
                 </div>
               </div>
@@ -217,12 +246,12 @@ export function ConnectPanel({
                 </div>
                 {callsign.length > 0 && (
                   <p className="mt-1 text-xs text-gray-600">
-                    Apareceras como:{" "}
+                    {t("connect.appearsAs")}{" "}
                     <span className="font-mono text-green-400">0R-{callsign.toUpperCase()}</span>
                   </p>
                 )}
                 <p className="mt-1 text-xs text-gray-600">
-                  Maximo 10 caracteres (ej: <span className="font-mono">EA4RCH</span> o <span className="font-mono">IN80AU</span>)
+                  {t("connect.maxCharacters")}
                 </p>
               </>
             )}
@@ -231,7 +260,7 @@ export function ConnectPanel({
           {/* ROOM */}
           <div>
             <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">
-              Sala / Room
+              {t("connect.room")}
             </label>
             <select
               value={selectedRoom}
@@ -247,8 +276,8 @@ export function ConnectPanel({
           {/* STATUS MESSAGE */}
           <div>
             <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">
-              Mensaje de estado{" "}
-              <span className="text-gray-600 font-normal normal-case">(opcional)</span>
+              {t("connect.statusMessage")}{" "}
+              <span className="text-gray-600 font-normal normal-case">{t("connect.optional")}</span>
             </label>
             <input
               type="text"
@@ -263,14 +292,14 @@ export function ConnectPanel({
           {/* PASSWORD */}
           <div>
             <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">
-              Contraseña del servidor{" "}
-              <span className="text-gray-600 font-normal normal-case">(si se requiere)</span>
+              {t("connect.serverPassword")}{" "}
+              <span className="text-gray-600 font-normal normal-case">{t("connect.ifRequired")}</span>
             </label>
             <input
               type="password"
               value={password}
               onChange={(e) => onPasswordChange(e.target.value)}
-              placeholder="Dejar en blanco si no hay contrasena"
+              placeholder={t("connect.noPassword")}
               autoComplete="current-password"
               className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-white placeholder-gray-600 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-sm"
             />
@@ -283,14 +312,14 @@ export function ConnectPanel({
               disabled={!canConnect}
               className="w-full bg-primary hover:brightness-110 disabled:bg-gray-700 disabled:text-gray-500 text-primary-foreground font-semibold rounded-lg py-3 transition-all"
             >
-              {isConnecting ? "Conectando..." : "Conectar al servidor"}
+              {isConnecting ? t("connect.connecting") : t("connect.connect")}
             </button>
           ) : (
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-emerald-400 text-sm">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0" />
                 <span>
-                  Conectado
+                  {t("connect.connected")}
                   {connectedServerLabel ? (
                     <span className="text-gray-100"> · {connectedServerLabel}</span>
                   ) : null}
@@ -301,13 +330,13 @@ export function ConnectPanel({
                 disabled={isAuthenticated ? !displayCallsign : !callsign.trim()}
                 className="w-full bg-primary hover:brightness-110 disabled:bg-gray-700 disabled:text-gray-500 text-primary-foreground font-semibold rounded-lg py-3 transition-all"
               >
-                Entrar a la sala #{selectedRoom}
+                {t("connect.enterRoom", { room: selectedRoom })}
               </button>
               <button
                 onClick={handleChangeServer}
                 className="w-full text-xs text-gray-400 hover:text-gray-200 py-1 transition-colors"
               >
-                Cambiar servidor
+                {t("connect.changeServer")}
               </button>
             </div>
           )}
@@ -315,12 +344,10 @@ export function ConnectPanel({
 
         <div className="mt-4 bg-gray-900/60 border border-white/10 rounded-lg p-4">
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
-            Clientes Windows eQSO
+            {t("connect.windowsTitle")}
           </p>
           <p className="text-xs text-gray-400 leading-relaxed">
-            Conecta desde Windows directamente al servidor local TCP puerto{" "}
-            <span className="text-primary font-mono">2171</span>. Compatible al 100%
-            con el cliente eQSO original.
+            {t("connect.windowsDetails")}
           </p>
         </div>
       </div>

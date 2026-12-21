@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { RoomMember } from "@/hooks/useEqsoClient";
 import { ChevronDown, Users } from "lucide-react";
+import { useLanguage } from "@/i18n/LanguageProvider";
+import { localizeMessage } from "@/i18n/translations";
 import "./RoomPanel.css";
 
 interface RoomPanelProps {
@@ -44,6 +46,7 @@ export function RoomPanel({
   onPttEnd,
   onDisconnect,
 }: RoomPanelProps) {
+  const { language, t } = useLanguage();
   const [usersOpen, setUsersOpen] = useState(false);
   const usersPanelId = useId();
   const usersButton = useRef<HTMLButtonElement>(null);
@@ -56,7 +59,7 @@ export function RoomPanel({
 
   const seen = new Set<string>([currentName]);
   const allMembers: RoomMember[] = [
-    { name: currentName, message: "Tú" },
+    { name: currentName, message: t("room.you") },
     ...members.reduce<RoomMember[]>((acc, m) => {
       const n = m.name.trim();
       if (!n || n === currentName || seen.has(n)) return acc;
@@ -85,8 +88,8 @@ export function RoomPanel({
           }
         }}>
         <div className="flex min-w-0 items-center gap-2 px-3 py-2">
-        <span className="shrink-0 text-[10px] font-semibold uppercase tracking-widest text-gray-400">Sala</span>
-        <nav ref={roomNav} aria-label="Salas disponibles" className="eqso-room-scroll flex min-w-0 flex-1 gap-1 overflow-x-auto">
+        <span className="shrink-0 text-[10px] font-semibold uppercase tracking-widest text-gray-400">{t("room.mobileLabel")}</span>
+        <nav ref={roomNav} aria-label={t("room.availableRooms")} className="eqso-room-scroll flex min-w-0 flex-1 gap-1 overflow-x-auto">
           {rooms.map((room) => (
             <button key={room} type="button" aria-current={room === currentRoom ? "true" : undefined}
               onClick={() => { onPttEnd(); setUsersOpen(false); onRoomChange(room); }}
@@ -95,7 +98,11 @@ export function RoomPanel({
             </button>
           ))}
         </nav>
-            <button ref={usersButton} type="button" aria-label={`${usersOpen ? "Ocultar" : "Ver"} usuarios de ${currentRoom}, ${allMembers.length} en sala`}
+            <button ref={usersButton} type="button" aria-label={t("room.usersAria", {
+              action: usersOpen ? t("room.hideUsers") : t("room.viewUsers"),
+              room: currentRoom,
+              count: allMembers.length,
+            })}
               aria-expanded={usersOpen} aria-controls={usersPanelId}
               onClick={() => { onPttEnd(); setUsersOpen((open) => !open); }}
               className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-gray-700 bg-gray-900 px-3 text-xs text-gray-300">
@@ -103,10 +110,12 @@ export function RoomPanel({
               <ChevronDown className={`h-3 w-3 ${usersOpen ? "rotate-180" : ""}`} aria-hidden="true" />
             </button>
         </div>
-          <section id={usersPanelId} hidden={!usersOpen} aria-label={`Usuarios en ${currentRoom}`}
+          <section id={usersPanelId} hidden={!usersOpen} aria-label={t("room.usersIn", { room: currentRoom })}
             className="eqso-mobile-users border-t border-gray-800 bg-gray-900 text-gray-100">
             <div className="eqso-room-scroll eqso-mobile-user-list overflow-y-auto overscroll-contain px-3 py-2" tabIndex={usersOpen ? 0 : -1}>
-              <h2 className="px-2 py-1 text-xs font-semibold text-gray-400">Usuarios en #{currentRoom} ({allMembers.length})</h2>
+              <h2 className="px-2 py-1 text-xs font-semibold text-gray-400">
+                {t("room.usersIn", { room: `#${currentRoom}` })} ({allMembers.length})
+              </h2>
               {allMembers.map((member) => {
                 const self = member.name === currentName;
                 const relay = member.name.startsWith("0R-");
@@ -118,9 +127,11 @@ export function RoomPanel({
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className={`break-all font-mono text-sm ${self ? "text-green-200" : relay ? "text-blue-200" : "text-gray-100"}`}>
-                        {member.name}{self && <span className="ml-1 font-sans text-xs text-gray-400">(tú)</span>}
+                        {member.name}{self && <span className="ml-1 font-sans text-xs text-gray-400">({t("room.you")})</span>}
                       </p>
-                      <p className="mt-0.5 break-words text-xs text-gray-400">{relay ? "Nodo radioenlace" : self ? "Conectado a la sala" : member.message}</p>
+                      <p className="mt-0.5 break-words text-xs text-gray-400">
+                        {relay ? t("room.radioLinkNode") : self ? t("room.connectedToRoom") : member.message}
+                      </p>
                     </div>
                     {speaking && <span className="text-xs text-amber-200">TX</span>}
                   </div>
@@ -131,7 +142,7 @@ export function RoomPanel({
       </div>
       <aside className="hidden w-64 shrink-0 border-r border-gray-800 bg-gray-900 md:flex md:flex-col">
         <div className="px-4 py-3 border-b border-gray-800">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Salas</p>
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">{t("room.availableRooms")}</p>
           <div className="space-y-0.5">
             {rooms.map((room) => {
               const isActive = room === currentRoom;
@@ -139,7 +150,9 @@ export function RoomPanel({
                 <button
                   key={room}
                   onClick={() => onRoomChange(room)}
-                  title={isActive ? `Sala activa: #${room}` : `Cambiar a sala #${room}`}
+                  title={isActive
+                    ? `${t("room.activeRoom")}: #${room}`
+                    : `${t("room.changeRoom")}: #${room}`}
                   className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors flex items-center justify-between gap-1 ${
                     isActive
                       ? "bg-primary text-primary-foreground font-semibold"
@@ -213,11 +226,11 @@ export function RoomPanel({
                     }`}>
                       {m.name}
                       {isSelf && (
-                        <span className="text-gray-500 font-sans text-xs ml-1">(tú)</span>
+                            <span className="text-gray-500 font-sans text-xs ml-1">({t("room.you")})</span>
                       )}
                     </p>
                     {isRadioLink && (
-                      <p className={`text-xs ${isSelf ? "text-green-600" : "text-blue-500"}`}>Nodo radioenlace</p>
+                      <p className={`text-xs ${isSelf ? "text-green-600" : "text-blue-500"}`}>{t("room.radioLinkNode")}</p>
                     )}
                     {m.message && !isRadioLink && !isSelf && (
                       <p className="text-xs text-gray-500 truncate">{m.message}</p>
@@ -266,7 +279,9 @@ export function RoomPanel({
         <div className="hidden border-b border-gray-800 px-6 py-3 md:flex flex-wrap items-center gap-3">
           <span className="text-gray-400 text-lg">#</span>
           <span className="font-bold text-white">{currentRoom}</span>
-          <span className="text-gray-600 text-sm">{allMembers.length} usuario{allMembers.length !== 1 ? "s" : ""}</span>
+          <span className="text-gray-600 text-sm">
+            {t(allMembers.length === 1 ? "room.userCount.one" : "room.userCount.many", { count: allMembers.length })}
+          </span>
           <div className={`flex items-center gap-1.5 text-xs px-2 py-0.5 rounded-full border ${
             hasRadioLinks
               ? "bg-blue-900/30 border-blue-700/50 text-blue-300"
@@ -274,8 +289,8 @@ export function RoomPanel({
           }`}>
             <span className={`w-1.5 h-1.5 rounded-full ${hasRadioLinks ? "bg-blue-400" : "bg-amber-400 animate-pulse"}`} />
             {hasRadioLinks
-              ? `${totalRelayCount} nodo${totalRelayCount !== 1 ? "s" : ""} RF`
-              : "Sin nodo RF"}
+              ? t(totalRelayCount === 1 ? "room.rfNodeCount.one" : "room.rfNodeCount.many", { count: totalRelayCount })
+              : t("room.noRfNode")}
           </div>
           {channelBusy && !pttActive && (
             <div className="ml-auto flex items-center gap-2 bg-yellow-900/30 border border-yellow-700/50 rounded-full px-3 py-1">
@@ -294,47 +309,61 @@ export function RoomPanel({
         <div className="eqso-radio-stage relative flex-1 flex flex-col items-center justify-center p-8">
           <div className="eqso-radio-meta mb-3 flex w-full items-center justify-between gap-3 md:hidden">
             <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400">Estás en</p>
+              <p className="text-[10px] font-semibold uppercase tracking-widest text-gray-400">{t("room.youAreIn")}</p>
               <h1 className="break-all font-mono text-xl font-bold text-white"><span className="text-green-500">#</span> {currentRoom}</h1>
             </div>
             <div className="min-w-0 text-right">
               <p className={`text-xs ${hasRadioLinks ? "text-blue-300" : "text-amber-300"}`}>
-                {hasRadioLinks ? `${totalRelayCount} nodo${totalRelayCount !== 1 ? "s" : ""} RF` : "Sin nodo RF"}
+                {hasRadioLinks
+                  ? t(totalRelayCount === 1 ? "room.rfNodeCount.one" : "room.rfNodeCount.many", { count: totalRelayCount })
+                  : t("room.noRfNode")}
               </p>
               <p className="mt-1 break-all font-mono text-xs text-gray-400">{currentName}</p>
             </div>
           </div>
           <div className="hidden text-center mb-10 md:block">
-            <p className="text-gray-500 text-sm mb-1">Sala activa</p>
+            <p className="text-gray-500 text-sm mb-1">{t("room.activeRoom")}</p>
             <p className="text-3xl font-bold font-mono text-white"># {currentRoom}</p>
             <p className="text-gray-500 text-sm mt-1 font-mono">{currentName}</p>
           </div>
 
           {!hasRadioLinks && (
             <div role="status" className="eqso-notice mb-6 bg-amber-950/50 border border-amber-700/60 text-amber-300 text-sm rounded-lg px-4 py-3 text-center max-w-sm">
-              <p className="font-semibold mb-1">Sin nodos de radioenlace en la sala</p>
+              <p className="font-semibold mb-1">{t("room.noRfNodesTitle")}</p>
               <p className="text-amber-400/80 text-xs">
-                No hay nodos conectados a #{currentRoom}. Tus transmisiones llegan al servidor pero no se emiten por RF.
+                {t("room.noRfNodesText", { room: `#${currentRoom}` })}
               </p>
             </div>
           )}
 
           {isMicAllowed === false && (
             <div role="alert" className="eqso-notice mb-6 bg-red-950/50 border border-red-800 text-red-300 text-sm rounded-lg px-4 py-3 text-center max-w-sm">
-              Micrófono denegado. Activa los permisos del micrófono en tu navegador para poder transmitir.
+              {t("room.microphoneDenied")} {t("room.microphoneDeniedHelp")}
             </div>
           )}
 
           <div className="eqso-ptt-controls flex w-full flex-col items-center gap-6">
-            {pttNotice && <p role="status" className="max-w-sm px-3 text-center text-xs text-amber-300">{pttNotice}</p>}
+            {pttNotice && (
+              <p role="status" className="max-w-sm px-3 text-center text-xs text-amber-300">
+                {localizeMessage(pttNotice, language, t)}
+              </p>
+            )}
             <p className={`eqso-channel-status text-center text-xs font-medium md:hidden ${pttActive ? pttGranted ? "text-red-300" : "text-orange-300" : channelBusy ? "text-amber-300" : "text-green-300"}`} aria-live="polite">
-              {pttActive ? pttGranted ? "Transmitiendo" : "Esperando autorización…" : channelBusy ? activeSpeaker ? `${activeSpeaker} transmitiendo` : "Canal ocupado" : "Canal disponible"}
+              {pttActive
+                ? pttGranted ? t("room.transmitting") : t("room.awaitingPermission")
+                : channelBusy
+                  ? activeSpeaker ? `${activeSpeaker} ${t("room.transmitting").toLowerCase()}` : t("room.channelBusy")
+                  : t("room.channelAvailable")}
             </p>
             <div className="eqso-ptt-wrap relative">
               <button
                 type="button"
                 data-ptt
-                aria-label={pttActive && pttGranted ? "Transmitiendo. Suelta para dejar de hablar" : channelBusy && !pttActive ? "Canal ocupado" : "Mantén pulsado para hablar"}
+                aria-label={pttActive && pttGranted
+                  ? t("room.pttTransmittingAria")
+                  : channelBusy && !pttActive
+                    ? t("room.channelBusy")
+                    : t("room.holdToTalk")}
                 aria-pressed={pttActive && pttGranted}
                 onPointerDown={(event) => {
                   event.preventDefault();
@@ -404,15 +433,15 @@ export function RoomPanel({
             <div className="text-center">
               <p className="text-gray-500 text-sm">
                 {pttActive && pttGranted
-                  ? "Transmitiendo... suelta para dejar de hablar"
+                  ? t("room.transmittingRelease")
                   : pttActive
-                  ? "Esperando..."
+                  ? t("room.waiting")
                   : channelBusy
-                  ? "Canal ocupado"
-                  : "Mantén pulsado para hablar"}
+                  ? t("room.channelBusy")
+                  : t("room.holdToTalk")}
               </p>
               <p className="eqso-keyboard-hint text-gray-600 text-xs mt-1">
-                También puedes usar la barra espaciadora
+                {t("room.keyboardHint")}
               </p>
             </div>
           </div>
@@ -421,7 +450,12 @@ export function RoomPanel({
         <div className="eqso-radio-footer border-t border-gray-800 px-6 py-3 flex items-center gap-4">
           <div className="flex items-center gap-2">
             <div className={`w-2 h-2 rounded-full ${isRecording ? "bg-red-500 animate-pulse" : "bg-gray-600"}`} />
-            <span className="text-xs text-gray-400">Micrófono{isMicAllowed === false ? " denegado" : isRecording ? " activo" : ""}</span>
+            <span className="text-xs text-gray-400">
+              {t("room.microphone")}
+              {isMicAllowed === false
+                ? ` ${t("room.microphoneDeniedShort")}`
+                : isRecording ? ` ${t("room.microphoneActive")}` : ""}
+            </span>
           </div>
           {isRecording && (
             <div className="flex items-center gap-1">
@@ -434,7 +468,7 @@ export function RoomPanel({
               ))}
             </div>
           )}
-          <button type="button" onClick={onDisconnect} className="ml-auto min-h-11 px-2 text-xs text-red-400 md:hidden">Desconectar</button>
+          <button type="button" onClick={onDisconnect} className="ml-auto min-h-11 px-2 text-xs text-red-400 md:hidden">{t("room.disconnect")}</button>
           <div className="ml-auto hidden text-xs text-gray-600 font-mono md:block">
             TCP :2171 | WS /ws
           </div>

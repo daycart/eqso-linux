@@ -10,8 +10,11 @@ import { AdminPanel } from "@/components/AdminPanel";
 import { RelayOperatorPanel } from "@/components/RelayOperatorPanel";
 import { PTTConfigModal } from "@/components/PTTConfigModal";
 import { EqsoLogoMark } from "@/components/EqsoLogoMark";
+import { LanguageToggle } from "@/components/LanguageToggle";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function HomePage() {
+  const { t } = useLanguage();
   const audioRef = useRef<ReturnType<typeof useAudio> | null>(null);
   const audio = useAudio();
   audioRef.current = audio;
@@ -92,11 +95,11 @@ export default function HomePage() {
   const pttStart = useCallback(async () => {
     if (pttPressedRef.current || !eqso.currentRoom) return;
     if (performance.now() - lastPttReleaseRef.current < 500) {
-      setPttNotice("Espera medio segundo entre pulsaciones del PTT.");
+      setPttNotice(t("home.pttWait"));
       return;
     }
     if (eqso.channelBusy) {
-      setPttNotice("Canal ocupado. Espera a que termine la transmisión.");
+      setPttNotice(t("home.channelBusyWait"));
       return;
     }
     setPttNotice(null);
@@ -110,7 +113,7 @@ export default function HomePage() {
     await audio.startRecording((chunk) => {
       pttChunkRef.current(chunk);
     }, mode);
-  }, [eqso, audio, serial]);
+  }, [eqso, audio, serial, t]);
 
   const pttEnd = useCallback(() => {
     if (!pttPressedRef.current) return;
@@ -254,7 +257,7 @@ export default function HomePage() {
       />
       {!isSecureContext && (
         <div className="bg-yellow-900 border-b border-yellow-700 px-4 py-2 text-xs text-yellow-200 text-center">
-          Aviso: la pagina se sirve por HTTP sin SSL. El microfono y el audio no funcionaran hasta que el servidor tenga un certificado HTTPS.
+          {t("home.secureWarning")}
         </div>
       )}
       {showPTTConfig && <PTTConfigModal onClose={() => setShowPTTConfig(false)} />}
@@ -323,33 +326,37 @@ interface AppHeaderProps {
 }
 
 function AppHeader({ auth, eqsoStatus, pttConfig, portOpen, onLogout, onAdmin, onRelayPanel, onPTTConfig }: AppHeaderProps) {
+  const { t } = useLanguage();
+
   return (
     <header className="bg-card/95 border-b border-white/10 px-4 sm:px-6 py-3 flex flex-wrap items-center gap-3">
       <div className="flex flex-wrap items-center gap-2.5 min-w-0">
         <EqsoLogoMark className="w-8 h-8 rounded-md shadow-sm" />
         <span className="font-extrabold text-lg tracking-tight text-foreground">eqsoweb</span>
         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-        <span className="text-xs text-muted-foreground font-mono">CB27 / Radio Link</span>
+        <span className="text-xs text-muted-foreground font-mono">{t("header.subtitle")}</span>
       </div>
 
       <div className="ml-auto flex flex-wrap items-center gap-3 min-w-0 max-w-full">
+        <LanguageToggle />
+
         {/* Connection status */}
         {eqsoStatus === "connected" && (
           <span className="flex items-center gap-1.5 text-xs text-green-400">
             <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-            Conectado
+            {t("header.connected")}
           </span>
         )}
         {eqsoStatus === "connecting" && (
           <span className="flex items-center gap-1.5 text-xs text-yellow-400">
             <span className="w-2 h-2 rounded-full bg-yellow-400" />
-            Conectando...
+            {t("header.connecting")}
           </span>
         )}
         {(eqsoStatus === "disconnected" || eqsoStatus === "error") && (
           <span className="flex items-center gap-1.5 text-xs text-gray-500">
             <span className="w-2 h-2 rounded-full bg-gray-500" />
-            Desconectado
+            {t("header.disconnected")}
           </span>
         )}
 
@@ -382,7 +389,7 @@ function AppHeader({ auth, eqsoStatus, pttConfig, portOpen, onLogout, onAdmin, o
               <span className="font-mono text-green-400 font-medium">{auth.callsign}</span>
               {auth.isRelay && (
                 <span className="text-[10px] bg-orange-900 text-orange-300 border border-orange-700 rounded px-1 py-0.5">
-                  enlace
+                  {t("header.relayBadge")}
                 </span>
               )}
               {auth.isAdmin && (
@@ -392,7 +399,7 @@ function AppHeader({ auth, eqsoStatus, pttConfig, portOpen, onLogout, onAdmin, o
               )}
               {auth.role === "relay_operator" && (
                 <span className="text-[10px] bg-orange-900 text-orange-300 border border-orange-700 rounded px-1 py-0.5">
-                  operador
+                  {t("header.operatorBadge")}
                 </span>
               )}
             </span>
@@ -409,18 +416,18 @@ function AppHeader({ auth, eqsoStatus, pttConfig, portOpen, onLogout, onAdmin, o
               <button
                 onClick={onRelayPanel}
                 className="text-xs text-orange-400 hover:text-orange-300 px-2 py-1 rounded hover:bg-gray-800 transition-colors"
-                title="Panel de operador relay"
+                title={t("header.relayPanelTitle")}
               >
-                Mi Relay
+                {t("header.relayPanel")}
               </button>
             )}
             {onLogout && (
               <button
                 onClick={onLogout}
                 className="text-xs text-gray-500 hover:text-gray-300 px-2 py-1 rounded hover:bg-gray-800 transition-colors"
-                title="Cerrar sesion"
+                title={t("header.logoutTitle")}
               >
-                Salir
+                {t("header.logout")}
               </button>
             )}
           </div>

@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PTTSerialProvider } from "@/hooks/PTTSerialProvider";
+import { LanguageProvider } from "@/i18n/LanguageProvider";
 import NotFound from "@/pages/not-found";
 import HomePage from "@/pages/home";
 
@@ -20,14 +21,16 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <PTTSerialProvider>
-          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-            <Router />
-          </WouterRouter>
-          <Toaster />
-        </PTTSerialProvider>
-      </TooltipProvider>
+      <LanguageProvider>
+        <TooltipProvider>
+          <PTTSerialProvider>
+            <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+              <Router />
+            </WouterRouter>
+            <Toaster />
+          </PTTSerialProvider>
+        </TooltipProvider>
+      </LanguageProvider>
     </QueryClientProvider>
   );
 }
