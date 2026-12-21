@@ -7,6 +7,162 @@
  */
 import * as zod from "zod";
 
+/**
+ * @summary List active eQSO servers without passwords
+ */
+export const ListServersResponseItem = zod.object({
+  id: zod.string(),
+  label: zod.string(),
+  description: zod.string(),
+  mode: zod.enum(["local", "remote"]),
+  host: zod.string().nullable(),
+  port: zod.number().nullable(),
+  defaultRooms: zod.array(zod.string()),
+  isActive: zod.boolean(),
+  sortOrder: zod.number(),
+  hasPassword: zod.boolean(),
+});
+export const ListServersResponse = zod.array(ListServersResponseItem);
+
+/**
+ * @summary List all eQSO servers without passwords
+ */
+export const ListAdminServersResponseItem = zod.object({
+  id: zod.string(),
+  label: zod.string(),
+  description: zod.string(),
+  mode: zod.enum(["local", "remote"]),
+  host: zod.string().nullable(),
+  port: zod.number().nullable(),
+  defaultRooms: zod.array(zod.string()),
+  isActive: zod.boolean(),
+  sortOrder: zod.number(),
+  hasPassword: zod.boolean(),
+});
+export const ListAdminServersResponse = zod.array(ListAdminServersResponseItem);
+
+/**
+ * @summary Create an eQSO server
+ */
+export const createAdminServerBodyLabelMax = 100;
+
+export const createAdminServerBodyDescriptionMax = 255;
+
+export const createAdminServerBodyHostMax = 255;
+
+export const createAdminServerBodyPortMax = 65535;
+
+export const createAdminServerBodyDefaultPasswordMax = 100;
+
+export const createAdminServerBodyRoomsOneMax = 2000;
+
+export const createAdminServerBodyRoomsTwoItemMax = 20;
+
+export const createAdminServerBodySortOrderMin = 0;
+
+export const CreateAdminServerBody = zod.object({
+  label: zod.string().min(1).max(createAdminServerBodyLabelMax),
+  description: zod.string().max(createAdminServerBodyDescriptionMax).optional(),
+  mode: zod.enum(["local", "remote"]).optional(),
+  host: zod.string().max(createAdminServerBodyHostMax).nullish(),
+  port: zod.number().min(1).max(createAdminServerBodyPortMax).nullish(),
+  defaultPassword: zod
+    .string()
+    .max(createAdminServerBodyDefaultPasswordMax)
+    .nullish()
+    .describe(
+      "Set a non-empty value to change the password. Empty or null preserves it on update.",
+    ),
+  clearDefaultPassword: zod
+    .boolean()
+    .optional()
+    .describe("Set true to explicitly remove the stored password."),
+  rooms: zod
+    .union([
+      zod.string().max(createAdminServerBodyRoomsOneMax),
+      zod.array(zod.string().max(createAdminServerBodyRoomsTwoItemMax)),
+    ])
+    .optional(),
+  isActive: zod.boolean().optional(),
+  sortOrder: zod.number().min(createAdminServerBodySortOrderMin).optional(),
+});
+
+/**
+ * @summary Update an eQSO server without returning its password
+ */
+
+export const UpdateAdminServerParams = zod.object({
+  id: zod.coerce.number().min(1),
+});
+
+export const updateAdminServerBodyLabelMax = 100;
+
+export const updateAdminServerBodyDescriptionMax = 255;
+
+export const updateAdminServerBodyHostMax = 255;
+
+export const updateAdminServerBodyPortMax = 65535;
+
+export const updateAdminServerBodyDefaultPasswordMax = 100;
+
+export const updateAdminServerBodyRoomsOneMax = 2000;
+
+export const updateAdminServerBodyRoomsTwoItemMax = 20;
+
+export const updateAdminServerBodySortOrderMin = 0;
+
+export const UpdateAdminServerBody = zod.object({
+  label: zod.string().min(1).max(updateAdminServerBodyLabelMax),
+  description: zod.string().max(updateAdminServerBodyDescriptionMax).optional(),
+  mode: zod.enum(["local", "remote"]).optional(),
+  host: zod.string().max(updateAdminServerBodyHostMax).nullish(),
+  port: zod.number().min(1).max(updateAdminServerBodyPortMax).nullish(),
+  defaultPassword: zod
+    .string()
+    .max(updateAdminServerBodyDefaultPasswordMax)
+    .nullish()
+    .describe(
+      "Set a non-empty value to change the password. Empty or null preserves it on update.",
+    ),
+  clearDefaultPassword: zod
+    .boolean()
+    .optional()
+    .describe("Set true to explicitly remove the stored password."),
+  rooms: zod
+    .union([
+      zod.string().max(updateAdminServerBodyRoomsOneMax),
+      zod.array(zod.string().max(updateAdminServerBodyRoomsTwoItemMax)),
+    ])
+    .optional(),
+  isActive: zod.boolean().optional(),
+  sortOrder: zod.number().min(updateAdminServerBodySortOrderMin).optional(),
+});
+
+export const UpdateAdminServerResponse = zod.object({
+  id: zod.string(),
+  label: zod.string(),
+  description: zod.string(),
+  mode: zod.enum(["local", "remote"]),
+  host: zod.string().nullable(),
+  port: zod.number().nullable(),
+  defaultRooms: zod.array(zod.string()),
+  isActive: zod.boolean(),
+  sortOrder: zod.number(),
+  hasPassword: zod.boolean(),
+});
+
+/**
+ * @summary Delete an eQSO server
+ */
+
+export const DeleteAdminServerParams = zod.object({
+  id: zod.coerce.number().min(1),
+});
+
+export const DeleteAdminServerResponse = zod.object({
+  ok: zod.boolean(),
+});
+
 export const getBulletinScheduleResponseConfigGenerationIntervalMinutesMin = 15;
 export const getBulletinScheduleResponseConfigGenerationIntervalMinutesMax = 10080;
 

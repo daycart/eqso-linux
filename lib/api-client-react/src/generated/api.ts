@@ -23,6 +23,9 @@ import type {
   BulletinTransmission,
   BulletinTransmissionInput,
   BulletinTransmissionRooms,
+  EqsoServerDeleteResponse,
+  EqsoServerInfo,
+  EqsoServerInput,
   HealthStatus,
   RelayTokenCreated,
   RelayTokenInfo,
@@ -39,6 +42,413 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+/**
+ * @summary List active eQSO servers without passwords
+ */
+export const getListServersUrl = () => {
+  return `/api/servers`;
+};
+
+export const listServers = async (
+  options?: RequestInit,
+): Promise<EqsoServerInfo[]> => {
+  return customFetch<EqsoServerInfo[]>(getListServersUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListServersQueryKey = () => {
+  return [`/api/servers`] as const;
+};
+
+export const getListServersQueryOptions = <
+  TData = Awaited<ReturnType<typeof listServers>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listServers>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListServersQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listServers>>> = ({
+    signal,
+  }) => listServers({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listServers>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListServersQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listServers>>
+>;
+export type ListServersQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List active eQSO servers without passwords
+ */
+
+export function useListServers<
+  TData = Awaited<ReturnType<typeof listServers>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listServers>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListServersQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary List all eQSO servers without passwords
+ */
+export const getListAdminServersUrl = () => {
+  return `/api/admin/servers`;
+};
+
+export const listAdminServers = async (
+  options?: RequestInit,
+): Promise<EqsoServerInfo[]> => {
+  return customFetch<EqsoServerInfo[]>(getListAdminServersUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListAdminServersQueryKey = () => {
+  return [`/api/admin/servers`] as const;
+};
+
+export const getListAdminServersQueryOptions = <
+  TData = Awaited<ReturnType<typeof listAdminServers>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listAdminServers>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListAdminServersQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listAdminServers>>
+  > = ({ signal }) => listAdminServers({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listAdminServers>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListAdminServersQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listAdminServers>>
+>;
+export type ListAdminServersQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all eQSO servers without passwords
+ */
+
+export function useListAdminServers<
+  TData = Awaited<ReturnType<typeof listAdminServers>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listAdminServers>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListAdminServersQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create an eQSO server
+ */
+export const getCreateAdminServerUrl = () => {
+  return `/api/admin/servers`;
+};
+
+export const createAdminServer = async (
+  eqsoServerInput: EqsoServerInput,
+  options?: RequestInit,
+): Promise<EqsoServerInfo> => {
+  return customFetch<EqsoServerInfo>(getCreateAdminServerUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(eqsoServerInput),
+  });
+};
+
+export const getCreateAdminServerMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createAdminServer>>,
+    TError,
+    { data: BodyType<EqsoServerInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createAdminServer>>,
+  TError,
+  { data: BodyType<EqsoServerInput> },
+  TContext
+> => {
+  const mutationKey = ["createAdminServer"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createAdminServer>>,
+    { data: BodyType<EqsoServerInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createAdminServer(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateAdminServerMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createAdminServer>>
+>;
+export type CreateAdminServerMutationBody = BodyType<EqsoServerInput>;
+export type CreateAdminServerMutationError = ErrorType<void>;
+
+/**
+ * @summary Create an eQSO server
+ */
+export const useCreateAdminServer = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createAdminServer>>,
+    TError,
+    { data: BodyType<EqsoServerInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createAdminServer>>,
+  TError,
+  { data: BodyType<EqsoServerInput> },
+  TContext
+> => {
+  return useMutation(getCreateAdminServerMutationOptions(options));
+};
+
+/**
+ * @summary Update an eQSO server without returning its password
+ */
+export const getUpdateAdminServerUrl = (id: number) => {
+  return `/api/admin/servers/${id}`;
+};
+
+export const updateAdminServer = async (
+  id: number,
+  eqsoServerInput: EqsoServerInput,
+  options?: RequestInit,
+): Promise<EqsoServerInfo> => {
+  return customFetch<EqsoServerInfo>(getUpdateAdminServerUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(eqsoServerInput),
+  });
+};
+
+export const getUpdateAdminServerMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateAdminServer>>,
+    TError,
+    { id: number; data: BodyType<EqsoServerInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateAdminServer>>,
+  TError,
+  { id: number; data: BodyType<EqsoServerInput> },
+  TContext
+> => {
+  const mutationKey = ["updateAdminServer"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateAdminServer>>,
+    { id: number; data: BodyType<EqsoServerInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateAdminServer(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateAdminServerMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateAdminServer>>
+>;
+export type UpdateAdminServerMutationBody = BodyType<EqsoServerInput>;
+export type UpdateAdminServerMutationError = ErrorType<void>;
+
+/**
+ * @summary Update an eQSO server without returning its password
+ */
+export const useUpdateAdminServer = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateAdminServer>>,
+    TError,
+    { id: number; data: BodyType<EqsoServerInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateAdminServer>>,
+  TError,
+  { id: number; data: BodyType<EqsoServerInput> },
+  TContext
+> => {
+  return useMutation(getUpdateAdminServerMutationOptions(options));
+};
+
+/**
+ * @summary Delete an eQSO server
+ */
+export const getDeleteAdminServerUrl = (id: number) => {
+  return `/api/admin/servers/${id}`;
+};
+
+export const deleteAdminServer = async (
+  id: number,
+  options?: RequestInit,
+): Promise<EqsoServerDeleteResponse> => {
+  return customFetch<EqsoServerDeleteResponse>(getDeleteAdminServerUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteAdminServerMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteAdminServer>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteAdminServer>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteAdminServer"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteAdminServer>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteAdminServer(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteAdminServerMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteAdminServer>>
+>;
+
+export type DeleteAdminServerMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete an eQSO server
+ */
+export const useDeleteAdminServer = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteAdminServer>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteAdminServer>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteAdminServerMutationOptions(options));
+};
 
 export const getGetBulletinScheduleUrl = () => {
   return `/api/admin/bulletins/schedule`;

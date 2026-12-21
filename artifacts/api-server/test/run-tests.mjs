@@ -12,6 +12,7 @@ const outputFile = join(tempDir, "tcp-server-legacy-ptt.test.mjs");
 const schedulerOutputFile = join(tempDir, "bulletin-scheduler.test.mjs");
 const wsOutputFile = join(tempDir, "ws-ptt-guard.test.mjs");
 const authEmailOutputFile = join(tempDir, "auth-register-email.test.mjs");
+const serverPasswordOutputFile = join(tempDir, "server-password.test.mjs");
 globalThis.require = createRequire(import.meta.url);
 
 try {
@@ -20,6 +21,7 @@ try {
       new URL("./tcp-server-legacy-ptt.test.ts", import.meta.url).pathname,
       new URL("./bulletin-scheduler.test.ts", import.meta.url).pathname,
       new URL("./auth-register-email.test.ts", import.meta.url).pathname,
+      new URL("./server-password.test.ts", import.meta.url).pathname,
     ],
     outdir: tempDir,
     outExtension: { ".js": ".mjs" },
@@ -61,7 +63,7 @@ globalThis.require = __createRequire(import.meta.url);`,
   const exitCode = await new Promise((resolve, reject) => {
     const child = spawn(
       process.execPath,
-      ["--enable-source-maps", "--test", ...process.argv.slice(2), outputFile, schedulerOutputFile, wsOutputFile, authEmailOutputFile],
+      ["--enable-source-maps", "--test", ...process.argv.slice(2), outputFile, schedulerOutputFile, wsOutputFile, authEmailOutputFile, serverPasswordOutputFile],
       { stdio: "inherit" },
     );
     child.once("error", reject);

@@ -3,20 +3,10 @@
  * CRUD over /api/admin/servers.
  */
 import { useState, useEffect, useCallback } from "react";
+import type { EqsoServerInfo, EqsoServerInput } from "@workspace/api-client-react";
 import { getApiBase } from "./LoginPanel";
 
-interface ServerRow {
-  id: string;
-  label: string;
-  description: string;
-  mode: "local" | "remote";
-  host?: string;
-  port?: number;
-  defaultPassword?: string;
-  defaultRooms: string[];
-  isActive: boolean;
-  sortOrder: number;
-}
+type ServerRow = EqsoServerInfo;
 
 interface Props {
   token: string;
@@ -33,6 +23,7 @@ const EMPTY_FORM = {
   host: "",
   port: 2171,
   defaultPassword: "",
+  clearDefaultPassword: false,
   rooms: "",
   isActive: true,
   sortOrder: 0,
@@ -80,7 +71,8 @@ export function ServersPanel({ token }: Props) {
       mode:            s.mode,
       host:            s.host ?? "",
       port:            s.port ?? 2171,
-      defaultPassword: s.defaultPassword ?? "",
+      defaultPassword: "",
+      clearDefaultPassword: false,
       rooms:           s.defaultRooms.join(", "),
       isActive:        s.isActive,
       sortOrder:       s.sortOrder,
@@ -96,16 +88,18 @@ export function ServersPanel({ token }: Props) {
     if (!form.label.trim()) { setFormError("El nombre es obligatorio"); return; }
     setSaving(true);
     try {
-      const body = {
+      const newPassword = form.defaultPassword.trim();
+      const body: EqsoServerInput = {
         label:           form.label.trim(),
         description:     form.description.trim(),
         mode:            form.mode,
         host:            form.mode === "remote" ? form.host.trim() : null,
         port:            form.mode === "remote" ? form.port : null,
-        defaultPassword: form.defaultPassword.trim() || null,
         rooms:           form.rooms,
         isActive:        form.isActive,
         sortOrder:       form.sortOrder,
+        ...(newPassword ? { defaultPassword: newPassword } : {}),
+        ...(editId && form.clearDefaultPassword && !newPassword ? { clearDefaultPassword: true } : {}),
       };
       const url = editId
         ? `${getApiBase()}/api/admin/servers/${editId}`
@@ -150,7 +144,6 @@ export function ServersPanel({ token }: Props) {
           mode:            s.mode,
           host:            s.host,
           port:            s.port,
-          defaultPassword: s.defaultPassword,
           rooms:           s.defaultRooms.join(","),
           isActive:        !s.isActive,
           sortOrder:       s.sortOrder,
@@ -266,11 +259,39 @@ export function ServersPanel({ token }: Props) {
                   <span className="text-gray-600 font-normal normal-case">(opcional)</span>
                 </label>
                 <input
+                  type="password"
+                  autoComplete="new-password"
                   value={form.defaultPassword}
-                  onChange={(e) => setForm((f) => ({ ...f, defaultPassword: e.target.value }))}
+                  onChange={(e) => setForm((f) => ({
+                    ...f,
+                    defaultPassword: e.target.value,
+                    clearDefaultPassword: false,
+                  }))}
                   className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm font-mono focus:outline-none focus:border-primary"
-                  placeholder="Dejar vacio si no hay contrasena"
+                  placeholder={editId ? "Escribe una nueva para cambiarla" : "Opcional"}
                 />
+                <p className="mt-1 text-xs text-gray-500">
+                  {editId
+                    ? (servers.find((server) => server.id === editId)?.hasPassword
+                      ? "Hay una contraseña guardada. Déjalo vacío para conservarla."
+                      : "No hay una contraseña guardada.")
+                    : "Déjala vacía si el servidor no requiere contraseña."}
+                </p>
+                {editId && servers.find((server) => server.id === editId)?.hasPassword && (
+                  <label className="mt-2 flex items-center gap-2 text-xs text-gray-400">
+                    <input
+                      type="checkbox"
+                      checked={form.clearDefaultPassword}
+                      onChange={(e) => setForm((f) => ({
+                        ...f,
+                        clearDefaultPassword: e.target.checked,
+                        defaultPassword: e.target.checked ? "" : f.defaultPassword,
+                      }))}
+                      className="accent-primary"
+                    />
+                    Eliminar la contraseña guardada
+                  </label>
+                )}
               </div>
 
               <div>
@@ -371,6 +392,7 @@ export function ServersPanel({ token }: Props) {
                       Salas: <span className="text-gray-400">{s.defaultRooms.join(", ")}</span>
                     </span>
                   )}
+                  {s.hasPassword && <span>Contraseña configurada</span>}
                 </div>
               </div>
               <div className="flex items-center gap-1 flex-shrink-0">

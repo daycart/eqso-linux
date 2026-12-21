@@ -5,13 +5,25 @@
 import { Router } from "express";
 import { db, serversTable } from "@workspace/db";
 import { eq, asc } from "drizzle-orm";
+import {
+  CreateAdminServerBody,
+  DeleteAdminServerParams,
+  DeleteAdminServerResponse,
+  ListAdminServersResponse,
+  ListAdminServersResponseItem,
+  ListServersResponse,
+  UpdateAdminServerBody,
+  UpdateAdminServerParams,
+  UpdateAdminServerResponse,
+} from "@workspace/api-zod";
 import { requireAdmin } from "../lib/adminMiddleware";
+import { buildDefaultPasswordUpdate, toServerInfo } from "../lib/server-password";
 
 // ── Public router ─────────────────────────────────────────────────────────────
 export const publicServersRouter = Router();
 
 // GET /api/servers — returns active servers ordered by sortOrder
-publicServersRouter.get("/servers", async (_req, res) => {
+publicServersRouter.get("/servers", async (_req, res): Promise<void> => {
   try {
     const rows = await db
       .select()
@@ -20,7 +32,7 @@ publicServersRouter.get("/servers", async (_req, res) => {
       .orderBy(asc(serversTable.sortOrder), asc(serversTable.id));
     // The public server directory must not disclose connection passwords.
     res.setHeader("Cache-Control", "no-store");
-    res.json(rows.map((row) => toClient(row, false)));
+    res.json(ListServersResponse.parse(rows.map(toServerInfo)));
   } catch {
     res.status(500).json({ error: "Error interno" });
   }
@@ -31,75 +43,98 @@ export const adminServersRouter = Router();
 adminServersRouter.use(requireAdmin);
 
 // GET /api/admin/servers — all servers including inactive
-adminServersRouter.get("/servers", async (_req, res) => {
+adminServersRouter.get("/servers", async (_req, res): Promise<void> => {
   try {
     const rows = await db
       .select()
       .from(serversTable)
       .orderBy(asc(serversTable.sortOrder), asc(serversTable.id));
     res.setHeader("Cache-Control", "no-store");
-    res.json(rows.map((row) => toClient(row, true)));
+    res.json(ListAdminServersResponse.parse(rows.map(toServerInfo)));
   } catch {
     res.status(500).json({ error: "Error interno" });
   }
 });
 
 // POST /api/admin/servers — create
-adminServersRouter.post("/servers", async (req, res) => {
+adminServersRouter.post("/servers", async (req, res): Promise<void> => {
+  const parsed = CreateAdminServerBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Datos de servidor no válidos" });
+    return;
+  }
+
   try {
-    const { label, description, mode, host, port, defaultPassword, rooms, isActive, sortOrder } = req.body;
-    if (!label?.trim()) return res.status(400).json({ error: "El nombre es obligatorio" });
+    const input = parsed.data;
     const [row] = await db.insert(serversTable).values({
-      label:           label.trim(),
-      description:     (description ?? "").trim(),
-      mode:            mode ?? "remote",
-      host:            host?.trim() || null,
-      port:            port ? Number(port) : null,
-      defaultPassword: defaultPassword?.trim() || null,
-      rooms:           normalizeRooms(rooms),
-      isActive:        isActive !== false,
-      sortOrder:       sortOrder ? Number(sortOrder) : 0,
+      label:           input.label.trim(),
+      description:     (input.description ?? "").trim(),
+      mode:            input.mode ?? "remote",
+      host:            input.host?.trim() || null,
+      port:            input.port ? Number(input.port) : null,
+      defaultPassword: typeof input.defaultPassword === "string" ? input.defaultPassword.trim() || null : null,
+      rooms:           normalizeRooms(input.rooms),
+      isActive:        input.isActive !== false,
+      sortOrder:       input.sortOrder ?? 0,
     }).returning();
-    return res.status(201).json(toClient(row, true));
+    res.setHeader("Cache-Control", "no-store");
+    res.status(201).json(ListAdminServersResponseItem.parse(toServerInfo(row)));
   } catch {
-    return res.status(500).json({ error: "Error interno" });
+    res.status(500).json({ error: "Error interno" });
   }
 });
 
 // PUT /api/admin/servers/:id — update
-adminServersRouter.put("/servers/:id", async (req, res) => {
+adminServersRouter.put("/servers/:id", async (req, res): Promise<void> => {
+  const params = UpdateAdminServerParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: "Identificador no válido" });
+    return;
+  }
+  const parsed = UpdateAdminServerBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Datos de servidor no válidos" });
+    return;
+  }
+
   try {
-    const id = Number(req.params.id);
-    const { label, description, mode, host, port, defaultPassword, rooms, isActive, sortOrder } = req.body;
-    if (!label?.trim()) return res.status(400).json({ error: "El nombre es obligatorio" });
+    const input = parsed.data;
     const [row] = await db
       .update(serversTable)
       .set({
-        label:           label.trim(),
-        description:     (description ?? "").trim(),
-        mode:            mode ?? "remote",
-        host:            host?.trim() || null,
-        port:            port ? Number(port) : null,
-        defaultPassword: defaultPassword?.trim() || null,
-        rooms:           normalizeRooms(rooms),
-        isActive:        isActive !== false,
-        sortOrder:       sortOrder ? Number(sortOrder) : 0,
+        label:           input.label.trim(),
+        description:     (input.description ?? "").trim(),
+        mode:            input.mode ?? "remote",
+        host:            input.host?.trim() || null,
+        port:            input.port ? Number(input.port) : null,
+        ...buildDefaultPasswordUpdate(input.defaultPassword, input.clearDefaultPassword),
+        rooms:           normalizeRooms(input.rooms),
+        isActive:        input.isActive !== false,
+        sortOrder:       input.sortOrder ?? 0,
       })
-      .where(eq(serversTable.id, id))
+      .where(eq(serversTable.id, params.data.id))
       .returning();
-    if (!row) return res.status(404).json({ error: "Servidor no encontrado" });
-    return res.json(toClient(row, true));
+    if (!row) {
+      res.status(404).json({ error: "Servidor no encontrado" });
+      return;
+    }
+    res.setHeader("Cache-Control", "no-store");
+    res.json(UpdateAdminServerResponse.parse(toServerInfo(row)));
   } catch {
-    return res.status(500).json({ error: "Error interno" });
+    res.status(500).json({ error: "Error interno" });
   }
 });
 
 // DELETE /api/admin/servers/:id
-adminServersRouter.delete("/servers/:id", async (req, res) => {
+adminServersRouter.delete("/servers/:id", async (req, res): Promise<void> => {
+  const params = DeleteAdminServerParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: "Identificador no válido" });
+    return;
+  }
   try {
-    const id = Number(req.params.id);
-    await db.delete(serversTable).where(eq(serversTable.id, id));
-    res.json({ ok: true });
+    await db.delete(serversTable).where(eq(serversTable.id, params.data.id));
+    res.json(DeleteAdminServerResponse.parse({ ok: true }));
   } catch {
     res.status(500).json({ error: "Error interno" });
   }
@@ -110,19 +145,4 @@ function normalizeRooms(rooms: unknown): string {
   if (Array.isArray(rooms)) return rooms.map((r) => String(r).trim()).filter(Boolean).join(",");
   if (typeof rooms === "string") return rooms.split(",").map((r) => r.trim()).filter(Boolean).join(",");
   return "";
-}
-
-function toClient(row: typeof serversTable.$inferSelect, includePassword: boolean) {
-  return {
-    id:              String(row.id),
-    label:           row.label,
-    description:     row.description,
-    mode:            row.mode as "local" | "remote",
-    host:            row.host ?? undefined,
-    port:            row.port ?? undefined,
-    ...(includePassword ? { defaultPassword: row.defaultPassword ?? undefined } : {}),
-    defaultRooms:    row.rooms ? row.rooms.split(",").filter(Boolean) : [],
-    isActive:        row.isActive,
-    sortOrder:       row.sortOrder,
-  };
 }

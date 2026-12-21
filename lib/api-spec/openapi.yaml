@@ -14,7 +14,96 @@ tags:
     description: Weather bulletin operations for administrators
   - name: relay-tokens
     description: Administrator-managed relay credentials
+  - name: servers
+    description: Public and administrator-managed eQSO servers
 paths:
+  /servers:
+    get:
+      operationId: listServers
+      tags: [servers]
+      summary: List active eQSO servers without passwords
+      responses:
+        "200":
+          description: Active servers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EqsoServerInfo"
+  /admin/servers:
+    get:
+      operationId: listAdminServers
+      tags: [servers]
+      summary: List all eQSO servers without passwords
+      responses:
+        "200":
+          description: All servers and password-presence indicators
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EqsoServerInfo"
+    post:
+      operationId: createAdminServer
+      tags: [servers]
+      summary: Create an eQSO server
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EqsoServerInput"
+      responses:
+        "201":
+          description: Created server without password
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EqsoServerInfo"
+        "400":
+          description: Invalid server input
+  /admin/servers/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    put:
+      operationId: updateAdminServer
+      tags: [servers]
+      summary: Update an eQSO server without returning its password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EqsoServerInput"
+      responses:
+        "200":
+          description: Updated server without password
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EqsoServerInfo"
+        "400":
+          description: Invalid server input
+        "404":
+          description: Server not found
+    delete:
+      operationId: deleteAdminServer
+      tags: [servers]
+      summary: Delete an eQSO server
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EqsoServerDeleteResponse"
   /admin/bulletins/schedule:
     get:
       operationId: getBulletinSchedule
@@ -249,6 +338,59 @@ paths:
           description: Audio or bulletin not found
 components:
   schemas:
+    EqsoServerInfo:
+      type: object
+      additionalProperties: false
+      required: [id, label, description, mode, host, port, defaultRooms, isActive, sortOrder, hasPassword]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        description: { type: string }
+        mode: { type: string, enum: [local, remote] }
+        host: { type: ["string", "null"] }
+        port: { type: ["integer", "null"] }
+        defaultRooms:
+          type: array
+          items: { type: string }
+        isActive: { type: boolean }
+        sortOrder: { type: integer }
+        hasPassword: { type: boolean }
+    EqsoServerInput:
+      type: object
+      additionalProperties: false
+      required: [label]
+      properties:
+        label: { type: string, minLength: 1, maxLength: 100 }
+        description: { type: string, maxLength: 255 }
+        mode: { type: string, enum: [local, remote] }
+        host:
+          type: ["string", "null"]
+          maxLength: 255
+        port:
+          type: ["integer", "null"]
+          minimum: 1
+          maximum: 65535
+        defaultPassword:
+          type: ["string", "null"]
+          maxLength: 100
+          description: Set a non-empty value to change the password. Empty or null preserves it on update.
+        clearDefaultPassword:
+          type: boolean
+          description: Set true to explicitly remove the stored password.
+        rooms:
+          oneOf:
+            - type: string
+              maxLength: 2000
+            - type: array
+              items: { type: string, maxLength: 20 }
+        isActive: { type: boolean }
+        sortOrder: { type: integer, minimum: 0 }
+    EqsoServerDeleteResponse:
+      type: object
+      additionalProperties: false
+      required: [ok]
+      properties:
+        ok: { type: boolean }
     BulletinScheduleInput:
       type: object
       additionalProperties: false

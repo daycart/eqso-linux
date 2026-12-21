@@ -5,6 +5,75 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type EqsoServerInfoMode =
+  (typeof EqsoServerInfoMode)[keyof typeof EqsoServerInfoMode];
+
+export const EqsoServerInfoMode = {
+  local: "local",
+  remote: "remote",
+} as const;
+
+export interface EqsoServerInfo {
+  id: string;
+  label: string;
+  description: string;
+  mode: EqsoServerInfoMode;
+  /** @nullable */
+  host: string | null;
+  /** @nullable */
+  port: number | null;
+  defaultRooms: string[];
+  isActive: boolean;
+  sortOrder: number;
+  hasPassword: boolean;
+}
+
+export type EqsoServerInputMode =
+  (typeof EqsoServerInputMode)[keyof typeof EqsoServerInputMode];
+
+export const EqsoServerInputMode = {
+  local: "local",
+  remote: "remote",
+} as const;
+
+export interface EqsoServerInput {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  label: string;
+  /** @maxLength 255 */
+  description?: string;
+  mode?: EqsoServerInputMode;
+  /**
+   * @maxLength 255
+   * @nullable
+   */
+  host?: string | null;
+  /**
+   * @minimum 1
+   * @maximum 65535
+   * @nullable
+   */
+  port?: number | null;
+  /**
+   * Set a non-empty value to change the password. Empty or null preserves it on update.
+   * @maxLength 100
+   * @nullable
+   */
+  defaultPassword?: string | null;
+  /** Set true to explicitly remove the stored password. */
+  clearDefaultPassword?: boolean;
+  rooms?: string | string[];
+  isActive?: boolean;
+  /** @minimum 0 */
+  sortOrder?: number;
+}
+
+export interface EqsoServerDeleteResponse {
+  ok: boolean;
+}
+
 export interface BulletinScheduleInput {
   generationEnabled: boolean;
   transmissionEnabled: boolean;
