@@ -48,12 +48,12 @@ test("blank or omitted password preserves the stored value on edit", () => {
 
 test("edit accepts a replacement password or an explicit clear action", () => {
   assert.deepEqual(buildDefaultPasswordUpdate("  new value  ", false), {
-    defaultPassword: "new value",
+    defaultPassword: "new value", // secret-scan:ignore (synthetic test fixture)
   });
   assert.deepEqual(buildDefaultPasswordUpdate(undefined, true), {
     defaultPassword: null,
   });
   assert.deepEqual(buildDefaultPasswordUpdate("new value", true), {
-    defaultPassword: "new value",
+    defaultPassword: "new value", // secret-scan:ignore (synthetic test fixture)
   });
 });
