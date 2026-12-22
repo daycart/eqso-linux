@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
 Sitemap: https://eqsoweb.com/sitemap.xml
+Agentmap: https://eqsoweb.com/.well-known/ard.json

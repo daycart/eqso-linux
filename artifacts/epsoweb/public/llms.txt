@@ -1,0 +1,22 @@
+# eqsoweb
+
+> eQSO ASORAPA is an open-source project that connects CB27 radio stations over the internet through shared rooms, web clients, and radio-link nodes.
+
+Base URL: https://eqsoweb.com/
+
+The public site explains the eQSO project and documents how to register for the web client and install, configure, operate, and troubleshoot a radio-link node.
+The web client is at https://app.eqsoweb.com/ and requires an approved account.
+
+## Main pages
+
+- [Project overview](https://eqsoweb.com/): How eQSO connects CB27 stations over the internet.
+- [Documentation index](https://eqsoweb.com/docs): Public user and radio-link guides.
+
+## Guides
+
+- [Web client access](https://eqsoweb.com/docs/acceso-web): Registration, account approval, and using the browser client.
+- [Radio-link access token](https://eqsoweb.com/docs/token-radioenlace): Applying for a 0R- radio-link account and configuring its individual token.
+- [VOX calibration](https://eqsoweb.com/docs/calibracion-vox): CB.json settings and audio/VOX calibration.
+- [Hardware and wiring](https://eqsoweb.com/docs/hardware-cableado): Radio, audio, serial cable, and PTT setup.
+- [Operating systems](https://eqsoweb.com/docs/operacion-sistemas): Operating a radio link on Windows, Linux, and Raspberry Pi.
+- [Diagnostics and updates](https://eqsoweb.com/docs/diagnostico-actualizaciones): Local status checks, logs, and safe software updates.
