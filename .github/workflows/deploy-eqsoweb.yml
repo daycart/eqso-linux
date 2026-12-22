@@ -71,6 +71,15 @@ jobs:
             -e "ssh -i ~/.ssh/ionos_deploy -p ${PORT} -o StrictHostKeyChecking=accept-new" \
             artifacts/epsoweb/dist/public/ \
             "${IONOS_SSH_USER}@${IONOS_SSH_HOST}:/var/www/eqsoweb.com/public_html/"
+          # Update only ARD while preserving any other .well-known files (for example, ACME challenges).
+          rsync -avz \
+            --include='/.well-known/' \
+            --include='/.well-known/ard.json' \
+            --exclude='*' \
+            --chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r \
+            -e "ssh -i ~/.ssh/ionos_deploy -p ${PORT} -o StrictHostKeyChecking=accept-new" \
+            artifacts/epsoweb/dist/public/ \
+            "${IONOS_SSH_USER}@${IONOS_SSH_HOST}:/var/www/eqsoweb.com/public_html/"
           rm -f ~/.ssh/ionos_deploy
 
       - name: Resultado
