@@ -17,19 +17,18 @@ workflow existente puede dar una falsa impresión de despliegue automático.
 **How to apply:** Tras subir cambios, proporcionar el comando local de la VM
 y distinguir claramente el estado del repositorio del estado de producción.
 
-## Publicaciones de la web
+## Publicación en GitHub y actualización de la VM
 
-Los cambios exclusivos del sitio informativo pueden publicarse en `main`, pero
-no deben iniciar el flujo de despliegue de la VM. El usuario ejecuta
-`update.sh` desde la propia VM; no ejecutar ni habilitar un despliegue
-automático de la VM como consecuencia de publicar la web.
+Los workflows de GitHub para `eqsoweb.com` y GitHub Pages siguen publicando
+automáticamente desde `main`. El flujo de la VM no se inicia con pushes; la VM
+la actualiza el usuario ejecutando `update.sh` desde la propia máquina.
 
-**Why:** El usuario pidió publicar la web sin activar el flujo de la VM y
-confirmó que siempre actualiza esa máquina manualmente.
+**Why:** El usuario aclaró que el proceso habitual es actualizar todo en GitHub
+y ejecutar personalmente `update.sh` en la VM.
 
-**How to apply:** Limitar el disparador por push del flujo de VM a los cambios
-del servidor, cliente de VM, base de datos y relay. Excluir cambios exclusivos
-del sitio web y verificar los flujos iniciados después de cada publicación.
+**How to apply:** Mantener automáticos los workflows de la web y GitHub Pages.
+El workflow de la VM debe quedar solo manual (`workflow_dispatch`); no ejecutar
+ni habilitar un despliegue SSH de la VM como consecuencia de un push.
 
 Si se compila manualmente fuera del script, siempre en este orden en la VM:
 

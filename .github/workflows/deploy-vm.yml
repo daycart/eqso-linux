@@ -1,19 +1,6 @@
 name: Desplegar en VM (asorapa.sytes.net)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "artifacts/api-server/**"
-      - "artifacts/eqso-client/**"
-      - "artifacts/relay-daemon/**"
-      - "lib/api-client-react/**"
-      - "lib/api-spec/**"
-      - "lib/api-zod/**"
-      - "lib/db/**"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
   workflow_dispatch:
     inputs:
       reason:
